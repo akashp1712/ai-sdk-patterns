@@ -16,7 +16,7 @@ export function CuratedResources({
 
   return (
     <section className={compact ? "mt-8" : undefined}>
-      <h2 className="text-lg font-semibold tracking-tight mb-2">{heading}</h2>
+      <h2 className="text-lg font-bold tracking-tight mb-2">{heading}</h2>
       <p className="text-[15px] text-muted-foreground mb-8 max-w-lg leading-relaxed">
         {hasLab
           ? "Install a lab after the lesson, or read the official API reference."

@@ -1,6 +1,5 @@
 /**
- * Diagram theme — monochrome-first, optional accent.
- * Lesson-scale SVGs (not card illustrations).
+ * Diagram theme — monochrome only. Accents are stroke/fill weight, not hue.
  */
 export type DiagramAccent = "none" | "primary" | "sky" | "violet" | "emerald";
 

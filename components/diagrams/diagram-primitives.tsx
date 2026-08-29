@@ -5,6 +5,11 @@ import { cn } from "@/lib/utils";
 import type { DiagramAccent } from "./diagram-theme";
 import { DIAG } from "./diagram-theme";
 
+/** Keep SVG attrs identical on server and client (trig floats otherwise mismatch). */
+function snap(n: number) {
+  return Math.round(n * 100) / 100;
+}
+
 const MarkerCtx = createContext({ arrow: "diag-arrow", accent: "diag-arrow-accent", grid: "diag-grid" });
 
 export function DiagramFigure({
@@ -82,7 +87,7 @@ export function DiagramSvg({
             <path d="M0,0 L9,4.5 L0,9 Z" fill="currentColor" className="text-foreground/55" />
           </marker>
           <marker id={ids.accent} markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
-            <path d="M0,0 L9,4.5 L0,9 Z" fill="currentColor" className="text-sky-500" />
+            <path d="M0,0 L9,4.5 L0,9 Z" fill="currentColor" className="text-foreground/70" />
           </marker>
         </defs>
         {children}
@@ -98,10 +103,10 @@ export function DiagramBackdrop({ width, height }: { width: number; height: numb
 
 const accentStyles: Record<DiagramAccent, string> = {
   none: "fill-muted stroke-foreground/20",
-  primary: "fill-foreground/[0.08] stroke-foreground/40",
-  sky: "fill-sky-500/15 stroke-sky-500/50",
-  violet: "fill-violet-500/15 stroke-violet-500/50",
-  emerald: "fill-emerald-500/15 stroke-emerald-500/50",
+  primary: "fill-foreground/[0.10] stroke-foreground/50",
+  sky: "fill-foreground/[0.07] stroke-foreground/40",
+  violet: "fill-muted stroke-foreground/28",
+  emerald: "fill-foreground/[0.05] stroke-foreground/35",
 };
 
 export function DiagNode({
@@ -121,12 +126,14 @@ export function DiagNode({
   sublabel?: string;
   accent?: DiagramAccent;
 }) {
-  const cx = x + width / 2;
-  const titleY = sublabel ? y + height / 2 - 7 : y + height / 2 + 6;
+  const sx = snap(x);
+  const sy = snap(y);
+  const cx = sx + width / 2;
+  const titleY = sublabel ? sy + height / 2 - 7 : sy + height / 2 + 6;
 
   return (
     <g>
-      <rect x={x} y={y} width={width} height={height} rx={14} strokeWidth={1.5} className={accentStyles[accent]} />
+      <rect x={sx} y={sy} width={width} height={height} rx={14} strokeWidth={1.5} className={accentStyles[accent]} />
       <text
         x={cx}
         y={titleY}
@@ -139,7 +146,7 @@ export function DiagNode({
       {sublabel && (
         <text
           x={cx}
-          y={y + height / 2 + 16}
+          y={sy + height / 2 + 16}
           textAnchor="middle"
           className="fill-muted-foreground"
           style={{ fontSize: DIAG.sublabelSize }}
@@ -174,13 +181,13 @@ export function DiagArrow({
   return (
     <g>
       <line
-        x1={x1}
-        y1={y1}
-        x2={x2}
-        y2={y2}
+        x1={snap(x1)}
+        y1={snap(y1)}
+        x2={snap(x2)}
+        y2={snap(y2)}
         strokeWidth={1.75}
         markerEnd={`url(#${accent ? accentId : arrow})`}
-        className={accent ? "stroke-sky-500/70" : "stroke-foreground/45"}
+        className={accent ? "stroke-foreground/60" : "stroke-foreground/45"}
       />
       {label && (
         <text
@@ -450,7 +457,7 @@ export function DiagZone({
         strokeDasharray={dashed ? "8 6" : undefined}
         className={
           accent
-            ? "fill-sky-500/10 stroke-sky-500/40"
+            ? "fill-foreground/[0.07] stroke-foreground/40"
             : "fill-muted/60 stroke-foreground/18"
         }
       />
@@ -550,15 +557,17 @@ export function DiagHubSpoke({
     <g>
       {spokes.map((spoke) => {
         const rad = (spoke.angleDeg * Math.PI) / 180;
-        const tx = cx + Math.cos(rad) * spokeDistance;
-        const ty = cy + Math.sin(rad) * spokeDistance;
+        const c = Math.cos(rad);
+        const s = Math.sin(rad);
+        const tx = snap(cx + c * spokeDistance);
+        const ty = snap(cy + s * spokeDistance);
         return (
           <DiagArrow
             key={spoke.label}
-            x1={cx + Math.cos(rad) * (hubW / 2 + 4)}
-            y1={cy + Math.sin(rad) * (hubH / 2 + 4)}
-            x2={tx - Math.cos(rad) * (nodeW / 2 + 4)}
-            y2={ty - Math.sin(rad) * (nodeH / 2 + 4)}
+            x1={snap(cx + c * (hubW / 2 + 4))}
+            y1={snap(cy + s * (hubH / 2 + 4))}
+            x2={snap(tx - c * (nodeW / 2 + 4))}
+            y2={snap(ty - s * (nodeH / 2 + 4))}
           />
         );
       })}
@@ -569,12 +578,12 @@ export function DiagHubSpoke({
         height={hubH}
         label={hubLabel}
         sublabel={hubSublabel}
-        accent="sky"
+        accent="primary"
       />
       {spokes.map((spoke) => {
         const rad = (spoke.angleDeg * Math.PI) / 180;
-        const tx = cx + Math.cos(rad) * spokeDistance;
-        const ty = cy + Math.sin(rad) * spokeDistance;
+        const tx = snap(cx + Math.cos(rad) * spokeDistance);
+        const ty = snap(cy + Math.sin(rad) * spokeDistance);
         return (
           <DiagNode
             key={spoke.label}
@@ -584,7 +593,7 @@ export function DiagHubSpoke({
             height={nodeH}
             label={spoke.label}
             sublabel={spoke.sublabel}
-            accent="violet"
+            accent="none"
           />
         );
       })}
@@ -629,7 +638,7 @@ export function DiagComparePanels({
         rx={16}
         strokeWidth={1.5}
         className={
-          marks && leftBad ? "fill-red-500/8 stroke-red-500/35" : "fill-muted/70 stroke-foreground/18"
+          marks && leftBad ? "fill-muted/40 stroke-foreground/18" : "fill-muted/70 stroke-foreground/18"
         }
       />
       <text x={lx + 18} y={y + 28} className="fill-muted-foreground" style={{ fontSize: 12 }}>
@@ -647,7 +656,7 @@ export function DiagComparePanels({
         </text>
       ))}
       {marks && leftBad && (
-        <text x={lx + panelW - 28} y={y + panelH - 16} className="fill-red-500/70" style={{ fontSize: 22 }}>
+        <text x={lx + panelW - 28} y={y + panelH - 16} className="fill-foreground/35" style={{ fontSize: 22 }}>
           ✕
         </text>
       )}
@@ -659,7 +668,7 @@ export function DiagComparePanels({
         height={panelH}
         rx={16}
         strokeWidth={1.5}
-        className={marks ? "fill-emerald-500/10 stroke-emerald-500/40" : "fill-foreground/[0.06] stroke-foreground/25"}
+        className={marks ? "fill-foreground/[0.06] stroke-foreground/40" : "fill-foreground/[0.06] stroke-foreground/25"}
       />
       <text x={rx + 18} y={y + 28} className="fill-muted-foreground" style={{ fontSize: 12 }}>
         {rightTitle}
@@ -676,7 +685,7 @@ export function DiagComparePanels({
         </text>
       ))}
       {marks && (
-        <text x={rx + panelW - 28} y={y + panelH - 16} className="fill-emerald-500/70" style={{ fontSize: 22 }}>
+        <text x={rx + panelW - 28} y={y + panelH - 16} className="fill-foreground/70" style={{ fontSize: 22 }}>
           ✓
         </text>
       )}
@@ -717,7 +726,7 @@ export function DiagTokenStrip({
               strokeWidth={1}
               className={
                 filled
-                  ? "fill-sky-500/15 stroke-sky-500/40"
+                  ? "fill-foreground/[0.08] stroke-foreground/40"
                   : "fill-foreground/5 stroke-foreground/15"
               }
             />
@@ -789,7 +798,7 @@ export function DiagMessageStrip({
                 dropped
                   ? "fill-muted stroke-foreground/10"
                   : i === labels.length - 1
-                    ? "fill-sky-500/15 stroke-sky-500/40"
+                    ? "fill-foreground/[0.08] stroke-foreground/40"
                     : "fill-muted stroke-foreground/20"
               }
               opacity={dropped ? 0.55 : 1}
@@ -914,7 +923,7 @@ export function DiagDotGrid({
           cy={d.cy}
           r={d.i === highlightIndex ? 5 : 3.5}
           className={
-            d.i === highlightIndex ? "fill-emerald-500/80" : "fill-foreground/25"
+            d.i === highlightIndex ? "fill-foreground/80" : "fill-foreground/25"
           }
         />
       ))}

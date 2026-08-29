@@ -46,7 +46,9 @@ export function LearnSidebar() {
           href="/learn"
           className={cn(
             "block leading-snug transition-colors",
-            onLearnIndex ? "text-foreground font-medium" : "text-muted-foreground hover:text-foreground",
+            onLearnIndex
+              ? "text-foreground font-semibold"
+              : "text-foreground/70 font-medium hover:text-foreground",
           )}
         >
           Course index
@@ -56,8 +58,8 @@ export function LearnSidebar() {
           <div key={trackId} className="space-y-4">
             <p
               className={cn(
-                "text-[15px] font-medium leading-snug",
-                activeTrackId === trackId ? "text-foreground" : "text-muted-foreground",
+                "text-[15px] font-semibold leading-snug",
+                activeTrackId === trackId ? "text-foreground" : "text-foreground/75",
               )}
             >
               {track.title}
@@ -66,10 +68,10 @@ export function LearnSidebar() {
               .sort(([a], [b]) => a - b)
               .map(([dayNumber, day]) => (
                 <div key={day.dayId} className="space-y-2">
-                  <p className="text-[13px] text-muted-foreground/80 leading-snug pl-0.5">
+                  <p className="text-[13px] font-medium text-foreground/55 leading-snug pl-0.5">
                     Day {dayNumber}
-                    <span className="text-muted-foreground/50"> · </span>
-                    <span className="text-muted-foreground/65">{day.dayTitle}</span>
+                    <span className="text-foreground/30"> · </span>
+                    <span className="text-foreground/55">{day.dayTitle}</span>
                   </p>
                   <ul className="space-y-0.5">
                     {day.topics.map((item) => {
@@ -81,8 +83,8 @@ export function LearnSidebar() {
                             className={cn(
                               "block py-1.5 pl-2.5 -ml-0.5 border-l-2 leading-snug transition-colors",
                               active
-                                ? "border-foreground text-foreground font-medium"
-                                : "border-transparent text-muted-foreground hover:text-foreground hover:border-border/60",
+                                ? "border-foreground text-foreground font-semibold"
+                                : "border-transparent text-foreground/70 font-medium hover:text-foreground hover:border-border",
                             )}
                           >
                             {item.topic.title}

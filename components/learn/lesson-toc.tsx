@@ -48,8 +48,8 @@ export function LessonToc({
                 className={cn(
                   "block py-1.5 pl-3.5 -ml-px text-[13px] leading-snug border-l-2 transition-colors",
                   active
-                    ? "border-foreground text-foreground font-medium"
-                    : "border-transparent text-muted-foreground hover:text-foreground hover:border-border",
+                    ? "border-foreground text-foreground font-semibold"
+                    : "border-transparent text-foreground/65 font-medium hover:text-foreground hover:border-border",
                 )}
               >
                 {section.title}

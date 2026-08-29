@@ -8,6 +8,7 @@ import { ThemeToggle } from "./theme-toggle";
 import { CommandSearch } from "./command-search";
 import { patterns } from "@/lib/patterns";
 import { cn } from "@/lib/utils";
+import { SITE_SHELL } from "@/lib/site";
 
 const navLinks = [{ href: "/learn", label: "Learn" }] as const;
 
@@ -17,18 +18,15 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-sm border-b border-border/60">
-      <div className="max-w-7xl mx-auto flex h-14 sm:h-16 items-center justify-between px-4 sm:px-6">
-        {/* Logo */}
-        <div className="flex items-center gap-2">
-          <Link href="/" className="flex items-center gap-2">
-            <div className="h-6 w-6 rounded-md bg-foreground flex items-center justify-center">
-              <span className="text-background text-xs font-bold">AI</span>
-            </div>
-            <span className="font-semibold text-sm sm:text-[15px] tracking-tight">
-              AI SDK Patterns
-            </span>
-          </Link>
-        </div>
+      <div className={cn(SITE_SHELL, "flex h-14 sm:h-16 items-center justify-between")}>
+        <Link href="/" className="flex items-center gap-2.5">
+          <div className="h-8 w-8 rounded-md bg-foreground flex items-center justify-center">
+            <span className="text-background text-[11px] font-bold tracking-tight">AI</span>
+          </div>
+          <span className="font-semibold text-[15px] sm:text-base tracking-tight">
+            AI SDK Patterns
+          </span>
+        </Link>
 
         {/* Desktop nav */}
         <nav className="hidden sm:flex items-center gap-1">

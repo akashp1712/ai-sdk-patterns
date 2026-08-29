@@ -29,7 +29,7 @@ export function LessonHeader({
         <span className="text-foreground">{topic.title}</span>
       </nav>
 
-      <h1 className="text-[1.625rem] sm:text-[2rem] lg:text-[2.125rem] font-semibold tracking-tight leading-[1.28] text-balance">
+      <h1 className="text-[1.625rem] sm:text-[2rem] lg:text-[2.125rem] font-bold tracking-tight leading-[1.28] text-balance">
         {topic.title}
       </h1>
 

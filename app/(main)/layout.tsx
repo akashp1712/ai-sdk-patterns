@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { Header } from "@/components/header";
+import { SITE_SHELL } from "@/lib/site";
+import { cn } from "@/lib/utils";
 
 export default function MainLayout({
   children,
@@ -10,8 +12,8 @@ export default function MainLayout({
     <div className="min-h-screen flex flex-col">
       <Header />
       <main className="flex-1">{children}</main>
-      <footer className="border-t border-border/60 py-8 px-4 sm:px-6">
-        <div className="max-w-7xl mx-auto flex flex-col gap-6 sm:gap-4">
+      <footer className="border-t border-border/60 py-8">
+        <div className={cn(SITE_SHELL, "flex flex-col gap-6 sm:gap-4")}>
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm">
             <nav className="flex items-center gap-5 text-muted-foreground">
               <Link href="/learn" className="hover:text-foreground transition-colors">Learn</Link>

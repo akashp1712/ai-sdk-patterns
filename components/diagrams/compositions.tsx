@@ -11,7 +11,6 @@ import {
   DiagComparePanels,
   DiagDocTiles,
   DiagDotGrid,
-  DiagHubSpoke,
   DiagLoopArrow,
   DiagMessageStrip,
   DiagNode,
@@ -283,7 +282,7 @@ function ContextBar({
         height={barH}
         rx={8}
         strokeWidth={1}
-        className="fill-sky-500/15 stroke-sky-500/35"
+        className="fill-foreground/[0.08] stroke-foreground/30"
       />
       <text x={s2 + msg / 2} y={barY + barH / 2 + 5} textAnchor="middle" className="fill-foreground" style={{ fontSize: 14 }}>
         messages
@@ -296,7 +295,7 @@ function ContextBar({
         height={barH}
         rx={8}
         strokeWidth={1}
-        className="fill-emerald-500/12 stroke-emerald-500/30"
+        className="fill-foreground/[0.05] stroke-foreground/25"
       />
       <text x={s3 + tools / 2} y={barY + barH / 2 + 5} textAnchor="middle" className="fill-foreground" style={{ fontSize: compact ? 12 : 14 }}>
         tools
@@ -459,6 +458,19 @@ export function ProviderApiDiagram({ className }: { className?: string }) {
 }
 
 export function WhySdkDiagram({ className }: { className?: string }) {
+  const cx = DESKTOP.width / 2;
+  const cy = 180;
+  const hubW = 168;
+  const hubH = 88;
+  const nodeW = 140;
+  const nodeH = 72;
+  const gap = 36;
+  const hubX = cx - hubW / 2;
+  const hubY = cy - hubH / 2;
+  const topY = 16;
+  const bottomY = hubY + hubH + gap;
+  const rightX = hubX + hubW + gap;
+
   return (
     <DiagramFigure
       label="One call shape, many backends"
@@ -469,17 +481,41 @@ export function WhySdkDiagram({ className }: { className?: string }) {
         desktop={
           <DiagramSvg viewBox={`0 0 ${DESKTOP.width} 360`}>
             <DiagramBackdrop width={DESKTOP.width} height={360} />
-            <DiagHubSpoke
-              cx={DESKTOP.width / 2}
-              cy={180}
-              hubLabel="AI SDK"
-              hubSublabel="generateText"
-              spokeDistance={145}
-              spokes={[
-                { label: "OpenAI", sublabel: "gpt-4.1", angleDeg: -55 },
-                { label: "Anthropic", sublabel: "claude-4-5", angleDeg: 0 },
-                { label: "Google", sublabel: "gemini", angleDeg: 55 },
-              ]}
+            <DiagArrow x1={cx} y1={hubY} x2={cx} y2={topY + nodeH} />
+            <DiagArrow x1={hubX + hubW} y1={cy} x2={rightX} y2={cy} />
+            <DiagArrow x1={cx} y1={hubY + hubH} x2={cx} y2={bottomY} />
+            <DiagNode
+              x={cx - nodeW / 2}
+              y={topY}
+              width={nodeW}
+              height={nodeH}
+              label="OpenAI"
+              sublabel="gpt-4.1"
+            />
+            <DiagNode
+              x={hubX}
+              y={hubY}
+              width={hubW}
+              height={hubH}
+              label="AI SDK"
+              sublabel="generateText"
+              accent="primary"
+            />
+            <DiagNode
+              x={rightX}
+              y={cy - nodeH / 2}
+              width={nodeW}
+              height={nodeH}
+              label="Anthropic"
+              sublabel="claude-4-5"
+            />
+            <DiagNode
+              x={cx - nodeW / 2}
+              y={bottomY}
+              width={nodeW}
+              height={nodeH}
+              label="Google"
+              sublabel="gemini"
             />
           </DiagramSvg>
         }
@@ -1211,8 +1247,8 @@ export function EmbedSpaceDiagram({ className }: { className?: string }) {
           <DiagramSvg viewBox={`0 0 ${width} 300`}>
             <DiagramBackdrop width={width} height={300} />
             <DiagDotGrid x={48} y={56} cols={10} rows={7} cell={24} highlightIndex={24} />
-            <circle cx={48 + 4 * 24 + 12} cy={56 + 2 * 24 + 12} r={7} className="fill-emerald-500/80" />
-            <circle cx={48 + 5 * 24 + 12} cy={56 + 3 * 24 + 12} r={7} className="fill-emerald-500/80" />
+            <circle cx={48 + 4 * 24 + 12} cy={56 + 2 * 24 + 12} r={7} className="fill-foreground/70" />
+            <circle cx={48 + 5 * 24 + 12} cy={56 + 3 * 24 + 12} r={7} className="fill-foreground/70" />
             <circle cx={48 + 8 * 24 + 12} cy={56 + 6 * 24 + 12} r={6} className="fill-foreground/35" />
             <DiagNode
               x={340}

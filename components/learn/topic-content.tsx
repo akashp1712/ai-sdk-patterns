@@ -46,7 +46,7 @@ export function TopicContent({
                 : "scroll-mt-24 sm:scroll-mt-28"
             }
           >
-            <h2 className="text-[1.15rem] sm:text-[1.3rem] font-semibold tracking-tight leading-snug text-foreground mb-4 sm:mb-5 max-w-[40rem]">
+            <h2 className="text-[1.15rem] sm:text-[1.3rem] font-bold tracking-tight leading-snug text-foreground mb-4 sm:mb-5 max-w-[40rem]">
               {section.title}
             </h2>
 
