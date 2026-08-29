@@ -5,10 +5,17 @@ import { ChevronDown } from "lucide-react";
 import { Tree, File, Folder } from "@/components/ui/file-tree";
 import { CodeBlock } from "@/components/code-block";
 import { CopyButton } from "@/components/copy-button";
-import type { PatternFile } from "@/lib/patterns";
+import { cn } from "@/lib/utils";
 
 interface CodeViewerProps {
-  files: PatternFile[];
+  files: Array<{
+    path: string;
+    content: string;
+    lang?: "typescript" | "tsx" | "json";
+    note?: string;
+  }>;
+  className?: string;
+  onActivePathChange?: (path: string) => void;
 }
 
 interface FolderNode {
@@ -21,7 +28,7 @@ interface FileNode {
   path: string;
 }
 
-function buildTree(files: PatternFile[]): (FolderNode | FileNode)[] {
+function buildTree(files: { path: string }[]): (FolderNode | FileNode)[] {
   const root: (FolderNode | FileNode)[] = [];
 
   for (const file of files) {
@@ -81,7 +88,7 @@ function TreeNodes({
   );
 }
 
-export function CodeViewer({ files }: CodeViewerProps) {
+export function CodeViewer({ files, className, onActivePathChange }: CodeViewerProps) {
   const [activeFile, setActiveFile] = useState(files[0]?.path ?? "");
   const [mobileFileOpen, setMobileFileOpen] = useState(false);
   const currentFile = files.find((f) => f.path === activeFile) ?? files[0];
@@ -98,11 +105,19 @@ export function CodeViewer({ files }: CodeViewerProps) {
     return Array.from(folders);
   }, [files]);
 
+  function select(path: string) {
+    setActiveFile(path);
+    onActivePathChange?.(path);
+  }
+
+  const lang =
+    currentFile?.lang === "tsx" ? "tsx" : currentFile?.lang === "json" ? "json" : "typescript";
+
   return (
-    <div className="rounded-xl border border-border/60 overflow-hidden bg-card">
-      {/* Mobile file selector */}
+    <div className={cn("rounded-xl border border-border/50 overflow-hidden bg-card shadow-sm shadow-black/5 dark:shadow-black/30", className)}>
       <div className="md:hidden border-b border-border/60">
         <button
+          type="button"
           onClick={() => setMobileFileOpen(!mobileFileOpen)}
           className="w-full flex items-center justify-between px-4 py-3 text-sm font-mono text-muted-foreground"
         >
@@ -113,9 +128,10 @@ export function CodeViewer({ files }: CodeViewerProps) {
           <div className="border-t border-border/60 max-h-60 overflow-y-auto bg-card">
             {files.map((file) => (
               <button
+                type="button"
                 key={file.path}
                 onClick={() => {
-                  setActiveFile(file.path);
+                  select(file.path);
                   setMobileFileOpen(false);
                 }}
                 className={`w-full text-left px-4 py-2.5 text-sm font-mono transition-colors ${
@@ -132,54 +148,50 @@ export function CodeViewer({ files }: CodeViewerProps) {
       </div>
 
       <div className="flex">
-        {/* Desktop file tree sidebar */}
-        <div className="hidden md:block w-60 shrink-0 border-r border-border/60 bg-card pt-3">
+        <div className="hidden md:block w-56 shrink-0 border-r border-border/60 bg-muted/20 pt-3 min-h-[280px]">
+          <p className="px-4 pb-2 text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground/80">
+            Files
+          </p>
           <Tree
             initialSelectedId={activeFile}
             initialExpandedItems={initialExpanded}
-            className="text-sm"
+            className="text-[13px]"
             indicator={false}
           >
-            <TreeNodes nodes={tree} onSelect={setActiveFile} />
+            <TreeNodes nodes={tree} onSelect={select} />
           </Tree>
         </div>
 
-        {/* Code panel */}
         <div className="flex-1 flex flex-col min-w-0">
-          {/* Desktop file path header */}
           <div className="hidden md:flex items-center justify-between px-5 py-3 border-b border-border/60 bg-card">
-            <span className="text-sm font-mono text-muted-foreground">
+            <span className="text-sm font-mono text-muted-foreground truncate">
               {currentFile?.path}
             </span>
             {currentFile && (
-              <CopyButton
-                text={currentFile.content}
-                className="text-muted-foreground"
-              />
+              <CopyButton text={currentFile.content} className="text-muted-foreground" />
             )}
           </div>
 
-          {/* Mobile copy button bar */}
           <div className="flex md:hidden items-center justify-end px-4 py-2 border-b border-border/60 bg-card">
             {currentFile && (
-              <CopyButton
-                text={currentFile.content}
-                className="text-muted-foreground"
-              />
+              <CopyButton text={currentFile.content} className="text-muted-foreground" />
             )}
           </div>
 
-          <div className="flex-1 overflow-auto p-3 sm:p-5 bg-[#fafafa] dark:bg-[#0a0a0a] max-h-[400px] sm:max-h-[520px]">
+          <div className="flex-1 overflow-auto p-3 sm:p-5 bg-[#fafafa] dark:bg-[#0a0a0a] min-h-[280px] max-h-[380px] sm:max-h-[480px]">
             {currentFile && (
-              <CodeBlock
-                code={currentFile.content}
-                lang={currentFile.lang === "tsx" ? "tsx" : "typescript"}
-                hideCopyButton
-              />
+              <CodeBlock code={currentFile.content} lang={lang} hideCopyButton />
             )}
           </div>
         </div>
       </div>
+
+      {currentFile?.note && (
+        <div className="border-t border-border/50 px-5 py-4 bg-muted/20">
+          <p className="text-[11px] font-mono text-muted-foreground mb-1.5">{currentFile.path}</p>
+          <p className="text-[14px] leading-relaxed text-foreground/80">{currentFile.note}</p>
+        </div>
+      )}
     </div>
   );
 }

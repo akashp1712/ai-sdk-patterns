@@ -14,7 +14,7 @@ import { getPatternIllustration } from "@/components/patterns/pattern-illustrati
 const validCategories = ["chat", "core", "agents", "tools", "workflows"] as const;
 
 const categories: { id: PatternCategory | "all"; label: string; icon: React.ReactNode }[] = [
-  { id: "all", label: "All Patterns", icon: <Code2 className="h-4 w-4" /> },
+  { id: "all", label: "All labs", icon: <Code2 className="h-4 w-4" /> },
   { id: "chat", label: "Chat", icon: <Zap className="h-4 w-4" /> },
   { id: "core", label: "Core / SDK", icon: <Blocks className="h-4 w-4" /> },
   { id: "agents", label: "Agents", icon: <GitBranch className="h-4 w-4" /> },
@@ -53,12 +53,16 @@ export function PatternsClient({ patterns }: { patterns: PatternMeta[] }) {
   return (
     <div>
       {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold tracking-tight mb-2">Patterns</h1>
-        <p className="text-base text-muted-foreground">
+      <div className="mb-10 max-w-xl">
+        <h1 className="text-3xl font-semibold tracking-tight mb-3">Labs</h1>
+        <p className="text-[15px] text-muted-foreground leading-relaxed">
+          Installable Next.js sources. If you&apos;re learning, start with the{" "}
+          <Link href="/learn" className="text-foreground underline-offset-4 hover:underline">
+            syllabus
+          </Link>
           {activeCategory === "all"
-            ? `Browse all ${patterns.length} production-ready patterns`
-            : `${filtered.length} patterns in ${activeCategory}`}
+            ? ` — ${patterns.length} labs in the catalog.`
+            : ` — ${filtered.length} in ${activeCategory}.`}
         </p>
       </div>
 
@@ -91,27 +95,6 @@ export function PatternsClient({ patterns }: { patterns: PatternMeta[] }) {
           className="w-full rounded-lg border border-border bg-card pl-10 pr-4 py-2.5 text-sm placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-ring"
         />
       </div>
-
-      {/* Mastra section callout — shown when viewing All or Agents */}
-      {(activeCategory === "all" || activeCategory === "agents") && !search && (
-        <div className="mb-6 rounded-xl border border-border bg-gradient-to-r from-blue-500/5 via-purple-500/5 to-emerald-500/5 p-5">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-sm font-semibold mb-1">Mastra Agent Patterns</h2>
-              <p className="text-xs text-muted-foreground">
-                AI SDK provides the primitives. Mastra builds production agents on top — tools, memory, workflows, guardrails.
-              </p>
-            </div>
-            <Link
-              href="/mastra"
-              className="shrink-0 flex items-center gap-1.5 rounded-md bg-foreground px-3 py-1.5 text-xs font-medium text-background hover:opacity-90 transition-opacity"
-            >
-              View Mastra Patterns
-              <ArrowRight className="h-3 w-3" />
-            </Link>
-          </div>
-        </div>
-      )}
 
       {/* Pattern grid */}
       {filtered.length === 0 ? (

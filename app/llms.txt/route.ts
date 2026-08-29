@@ -82,11 +82,23 @@ Select multiple patterns and generate an integrated Next.js app with shared rout
 
 - URL: ${BASE_URL}/compose
 
-## Key APIs
+## Learn (free TypeScript curriculum)
 
-- streamText, generateText, generateObject, streamObject, streamUI
-- tool() + Zod input schemas; stopWhen + stepCountIs for multi-step agents
-- @ai-sdk/react: useChat, DefaultChatTransport
+A first-principles course: what a language model is, how you call one from Next.js with the AI SDK, then the agent loop and context windows. Each lesson has an HTML page and a markdown twin.
+
+- Roadmap: ${BASE_URL}/learn
+- Learn index for LLMs: ${BASE_URL}/learn/llms.txt
+- Markdown twin (per lesson): ${BASE_URL}/learn/{track}/{day}/{topic}.md
+- AGENTS.md: https://github.com/akashp1712/ai-sdk-patterns/blob/main/AGENTS.md
+- AI catalog: ${BASE_URL}/.well-known/ai-catalog.json
+
+## Key APIs (AI SDK v6)
+
+- generateText, streamText (not generateObject — use generateText + Output.object)
+- tool() with Zod inputSchema; stopWhen: stepCountIs(n) for agent loops
+- embed / embedMany for vectors
+- @ai-sdk/react: useChat, sendMessage, DefaultChatTransport
+- toUIMessageStreamResponse() for Route Handlers consumed by useChat
 `;
 
   return new Response(body, {

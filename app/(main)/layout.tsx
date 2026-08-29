@@ -11,12 +11,11 @@ export default function MainLayout({
       <Header />
       <main className="flex-1">{children}</main>
       <footer className="border-t border-border/60 py-8 px-4 sm:px-6">
-        <div className="max-w-6xl mx-auto flex flex-col gap-6 sm:gap-4">
+        <div className="max-w-7xl mx-auto flex flex-col gap-6 sm:gap-4">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm">
             <nav className="flex items-center gap-5 text-muted-foreground">
-              <Link href="/patterns" className="hover:text-foreground transition-colors">Patterns</Link>
-              <Link href="/mastra" className="hover:text-foreground transition-colors">Mastra</Link>
-              <Link href="/compose" className="hover:text-foreground transition-colors">Compose</Link>
+              <Link href="/learn" className="hover:text-foreground transition-colors">Learn</Link>
+              <Link href="/patterns" className="hover:text-foreground transition-colors">Catalog</Link>
               <a href="https://ai-sdk.dev" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors">AI SDK Docs</a>
               <a href="https://github.com/akashp1712/ai-sdk-patterns" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors">GitHub</a>
             </nav>

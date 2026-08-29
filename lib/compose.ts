@@ -20,29 +20,20 @@ export function composePatterns(patternIds: string[]): ComposedFile[] {
     content: generatePackageJson(selected),
   });
 
-  // 2. Shared model helper
+  // 2. Shared model helper (AI Gateway)
   files.push({
     path: "lib/model.ts",
-    content: `import { anthropic } from "@ai-sdk/anthropic";
-import { openai } from "@ai-sdk/openai";
-import { google } from "@ai-sdk/google";
+    content: `import type { LanguageModel } from "ai";
 
-export function getModel(id?: string) {
-  const modelId =
-    id || process.env.DEFAULT_MODEL || "anthropic:claude-sonnet-4-5";
-  const [provider, ...rest] = modelId.split(":");
-  const model = rest.join(":");
+export function toGatewayModelId(id?: string): string {
+  const raw = id ?? process.env.DEFAULT_MODEL ?? "anthropic/claude-sonnet-4-5";
+  if (raw.includes("/")) return raw;
+  const [provider, ...rest] = raw.split(":");
+  return \`\${provider}/\${rest.join(":")}\`;
+}
 
-  switch (provider) {
-    case "anthropic":
-      return anthropic(model);
-    case "openai":
-      return openai(model);
-    case "google":
-      return google(model);
-    default:
-      return anthropic(model);
-  }
+export function getModel(id?: string): LanguageModel {
+  return toGatewayModelId(id) as LanguageModel;
 }`,
   });
 
@@ -132,11 +123,14 @@ body {
   // 7. .env.local template
   files.push({
     path: ".env.local",
-    content: `# Add your API key for your preferred provider
-# The DEFAULT_MODEL format is "provider:model-name"
-DEFAULT_MODEL=anthropic:claude-sonnet-4-5
+    content: `# Recommended: Vercel AI Gateway (one key, all providers)
+AI_GATEWAY_API_KEY=
 
-ANTHROPIC_API_KEY=sk-ant-...
+# Model id — provider/model (legacy provider:model also works in getModel())
+DEFAULT_MODEL=anthropic/claude-sonnet-4-5
+
+# Or direct provider keys (if not using Gateway)
+# ANTHROPIC_API_KEY=sk-ant-...
 # OPENAI_API_KEY=sk-...
 # GOOGLE_GENERATIVE_AI_API_KEY=...
 ${selected.some((p) => p.id === "web-search") ? "\n# For web search pattern\n# TAVILY_API_KEY=tvly-...\n" : ""}`,

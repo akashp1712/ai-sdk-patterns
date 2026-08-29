@@ -1,0 +1,17 @@
+{
+  "name": "AI SDK Patterns",
+  "description": "Free TypeScript learning platform and composable labs for the Vercel AI SDK v6.",
+  "url": "https://ai-sdk-patterns.dev",
+  "learn": "https://ai-sdk-patterns.dev/learn",
+  "labs": "https://ai-sdk-patterns.dev/patterns",
+  "llms_txt": "https://ai-sdk-patterns.dev/llms.txt",
+  "learn_llms_txt": "https://ai-sdk-patterns.dev/learn/llms.txt",
+  "lesson_markdown": "https://ai-sdk-patterns.dev/learn/{track}/{day}/{topic}.md",
+  "agents_md": "https://github.com/akashp1712/ai-sdk-patterns/blob/main/AGENTS.md",
+  "skills": "https://github.com/akashp1712/skills",
+  "install_pattern": "npx shadcn add https://ai-sdk-patterns.dev/r/{pattern-id}",
+  "author": {
+    "name": "Akash Panchal",
+    "url": "https://github.com/akashp1712"
+  }
+}

@@ -9,12 +9,7 @@ import { CommandSearch } from "./command-search";
 import { patterns } from "@/lib/patterns";
 import { cn } from "@/lib/utils";
 
-const navLinks = [
-  { href: "/patterns", label: "Patterns" },
-  { href: "/mastra", label: "Mastra", badge: "new" },
-  { href: "/harness", label: "Harness", badge: "new" },
-  { href: "/compose", label: "Compose" },
-] as const;
+const navLinks = [{ href: "/learn", label: "Learn" }] as const;
 
 export function Header() {
   const pathname = usePathname();
@@ -22,7 +17,7 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-sm border-b border-border/60">
-      <div className="max-w-6xl mx-auto flex h-14 sm:h-16 items-center justify-between px-4 sm:px-6">
+      <div className="max-w-7xl mx-auto flex h-14 sm:h-16 items-center justify-between px-4 sm:px-6">
         {/* Logo */}
         <div className="flex items-center gap-2">
           <Link href="/" className="flex items-center gap-2">
@@ -57,11 +52,6 @@ export function Header() {
               )}
             >
               {link.label}
-              {"badge" in link && link.badge && (
-                <span className="text-[9px] font-semibold uppercase tracking-wider px-1.5 py-px rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400/80">
-                  {link.badge}
-                </span>
-              )}
             </Link>
           ))}
           <a
@@ -113,11 +103,6 @@ export function Header() {
                 )}
               >
                 {link.label}
-                {"badge" in link && link.badge && (
-                  <span className="text-[9px] font-semibold uppercase tracking-wider px-1.5 py-px rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400/80">
-                    {link.badge}
-                  </span>
-                )}
               </Link>
             ))}
             <a

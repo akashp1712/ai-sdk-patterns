@@ -17,10 +17,11 @@ import {
   GitBranch,
   Wrench,
   Workflow,
-  Layers,
   Code2,
   Search,
+  BookOpen,
 } from "lucide-react";
+import { flattenCurriculum } from "@/lib/learning-navigation";
 
 interface PatternEntry {
   id: string;
@@ -38,13 +39,15 @@ const categoryIcons: Record<string, React.ReactNode> = {
 };
 
 const pages = [
-  { title: "Browse Patterns", href: "/patterns", icon: <Search className="h-4 w-4 text-muted-foreground" /> },
-  { title: "Composition Engine", href: "/compose", icon: <Layers className="h-4 w-4 text-muted-foreground" /> },
+  { title: "Learn", href: "/learn", icon: <Search className="h-4 w-4 text-muted-foreground" /> },
+  { title: "Labs", href: "/patterns", icon: <Code2 className="h-4 w-4 text-muted-foreground" /> },
 ];
 
 export function CommandSearch({ patterns }: { patterns: PatternEntry[] }) {
   const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const router = useRouter();
+  const lessons = flattenCurriculum();
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -55,6 +58,10 @@ export function CommandSearch({ patterns }: { patterns: PatternEntry[] }) {
     }
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    setMounted(true);
   }, []);
 
   const navigate = useCallback(
@@ -85,8 +92,9 @@ export function CommandSearch({ patterns }: { patterns: PatternEntry[] }) {
         </kbd>
       </button>
 
+      {mounted ? (
       <CommandDialog open={open} onOpenChange={setOpen}>
-        <CommandInput placeholder="Search patterns, pages..." />
+        <CommandInput placeholder="Search lessons, labs, pages..." />
         <CommandList>
           <CommandEmpty>No results found.</CommandEmpty>
 
@@ -99,6 +107,26 @@ export function CommandSearch({ patterns }: { patterns: PatternEntry[] }) {
               >
                 {page.icon}
                 {page.title}
+              </CommandItem>
+            ))}
+          </CommandGroup>
+
+          <CommandSeparator />
+
+          <CommandGroup heading="Lessons">
+            {lessons.map((item) => (
+              <CommandItem
+                key={item.href}
+                onSelect={() => navigate(item.href)}
+                className="gap-3"
+              >
+                <BookOpen className="h-4 w-4 text-muted-foreground" />
+                <div className="flex flex-col">
+                  <span>{item.topic.title}</span>
+                  <span className="text-xs text-muted-foreground line-clamp-1">
+                    {item.trackTitle} · {item.topic.summary}
+                  </span>
+                </div>
               </CommandItem>
             ))}
           </CommandGroup>
@@ -124,6 +152,7 @@ export function CommandSearch({ patterns }: { patterns: PatternEntry[] }) {
           ))}
         </CommandList>
       </CommandDialog>
+      ) : null}
     </>
   );
 }

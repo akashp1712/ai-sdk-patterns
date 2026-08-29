@@ -1,35 +1,50 @@
 import type { MetadataRoute } from "next";
 import { patterns } from "@/lib/patterns";
-
-const BASE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://ai-sdk-patterns.vercel.app";
+import { flattenCurriculum } from "@/lib/learning-navigation";
+import { COURSE_UPDATED, SITE_URL } from "@/lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
+  const lastModified = new Date(COURSE_UPDATED);
+
   const patternPages = patterns.map((p) => ({
-    url: `${BASE_URL}/patterns/${p.id}`,
-    lastModified: new Date(),
+    url: `${SITE_URL}/patterns/${p.id}`,
+    lastModified,
     changeFrequency: "weekly" as const,
-    priority: 0.8,
+    priority: 0.7,
+  }));
+
+  const lessonPages = flattenCurriculum().map((item) => ({
+    url: `${SITE_URL}${item.href}`,
+    lastModified,
+    changeFrequency: "weekly" as const,
+    priority: 0.85,
   }));
 
   return [
     {
-      url: BASE_URL,
-      lastModified: new Date(),
+      url: SITE_URL,
+      lastModified,
       changeFrequency: "weekly",
       priority: 1,
     },
     {
-      url: `${BASE_URL}/patterns`,
-      lastModified: new Date(),
+      url: `${SITE_URL}/learn`,
+      lastModified,
       changeFrequency: "weekly",
-      priority: 0.9,
+      priority: 0.95,
+    },
+    ...lessonPages,
+    {
+      url: `${SITE_URL}/patterns`,
+      lastModified,
+      changeFrequency: "weekly",
+      priority: 0.8,
     },
     {
-      url: `${BASE_URL}/compose`,
-      lastModified: new Date(),
+      url: `${SITE_URL}/compose`,
+      lastModified,
       changeFrequency: "monthly",
-      priority: 0.7,
+      priority: 0.4,
     },
     ...patternPages,
   ];

@@ -3,13 +3,13 @@ import { patterns } from "@/lib/patterns";
 import { PatternsClient } from "./patterns-client";
 
 export const metadata = {
-  title: "Browse All Patterns",
+  title: "Labs",
   description:
-    "Browse 23+ production-ready AI SDK patterns for streaming chat, tool calling, agents, RAG, structured output, workflows, and more. Each pattern includes full Next.js source code — copy, download, or install via CLI.",
+    "Installable Vercel AI SDK labs — streaming, tools, agents, RAG, and workflows. Best after the corresponding lesson.",
   openGraph: {
-    title: "Browse All AI SDK Patterns",
+    title: "Labs | AI SDK Patterns",
     description:
-      "23+ full-stack patterns for building AI apps with the Vercel AI SDK. Streaming, agents, tool calling, RAG, and more.",
+      "Installable Next.js labs for the Vercel AI SDK. Start with the syllabus if you're learning.",
   },
 };
 

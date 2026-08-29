@@ -1,21 +1,17 @@
-import { anthropic } from "@ai-sdk/anthropic";
-import { openai } from "@ai-sdk/openai";
-import { google } from "@ai-sdk/google";
 import type { LanguageModel } from "ai";
 
-export function getModel(id?: string): LanguageModel {
-  const modelId = id || process.env.DEFAULT_MODEL || "anthropic:claude-sonnet-4-5";
-  const [provider, ...rest] = modelId.split(":");
-  const model = rest.join(":");
+/**
+ * Normalize DEFAULT_MODEL to an AI Gateway model id (`provider/model`).
+ * Accepts legacy `provider:model` for copied env vars.
+ */
+export function toGatewayModelId(id?: string): string {
+  const raw = id ?? process.env.DEFAULT_MODEL ?? "anthropic/claude-sonnet-4-5";
+  if (raw.includes("/")) return raw;
+  const [provider, ...rest] = raw.split(":");
+  return `${provider}/${rest.join(":")}`;
+}
 
-  switch (provider) {
-    case "anthropic":
-      return anthropic(model) as unknown as LanguageModel;
-    case "openai":
-      return openai(model) as unknown as LanguageModel;
-    case "google":
-      return google(model) as unknown as LanguageModel;
-    default:
-      return anthropic(model) as unknown as LanguageModel;
-  }
+/** Provider-agnostic model via Vercel AI Gateway (OIDC on Vercel, or AI_GATEWAY_API_KEY locally). */
+export function getModel(id?: string): LanguageModel {
+  return toGatewayModelId(id) as LanguageModel;
 }

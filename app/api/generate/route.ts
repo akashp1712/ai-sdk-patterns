@@ -1,4 +1,4 @@
-import { generateObject } from "ai";
+import { generateText, Output } from "ai";
 import { z } from "zod";
 import { getModel } from "@/lib/model";
 
@@ -8,14 +8,14 @@ const recipeSchema = z.object({
     z.object({
       name: z.string(),
       amount: z.string(),
-    })
+    }),
   ),
   steps: z.array(z.string()).describe("Step-by-step cooking instructions"),
 });
 
 export async function POST(req: Request) {
-  // Guard: require API key to be configured server-side
   if (
+    !process.env.AI_GATEWAY_API_KEY &&
     !process.env.ANTHROPIC_API_KEY &&
     !process.env.OPENAI_API_KEY &&
     !process.env.GOOGLE_GENERATIVE_AI_API_KEY
@@ -23,19 +23,19 @@ export async function POST(req: Request) {
     return Response.json(
       {
         error:
-          "No AI provider API key configured. Download this pattern and add your key to .env.local to run it locally.",
+          "No AI provider configured. Set AI_GATEWAY_API_KEY (recommended) or a provider key in .env.local.",
       },
-      { status: 503 }
+      { status: 503 },
     );
   }
 
   const { topic } = await req.json();
 
-  const { object } = await generateObject({
+  const { output } = await generateText({
     model: getModel(),
-    schema: recipeSchema,
+    output: Output.object({ schema: recipeSchema }),
     prompt: `Generate a recipe for: ${topic}`,
   });
 
-  return Response.json(object);
+  return Response.json(output);
 }

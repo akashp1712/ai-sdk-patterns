@@ -69,17 +69,19 @@ All pattern file content lives inside template literals in `lib/patterns.ts`. Wh
 
 ### AI SDK v6 Compatibility
 - Use `@ai-sdk/react` for client hooks (`useChat`, `useObject`, `useCompletion`)
-- Use `ai` for server functions (`streamText`, `generateText`, `generateObject`, `tool`)
-- Do NOT use `ai/rsc` — it was removed in AI SDK v4
-- Do NOT use `experimental_useObject` — it's now stable as `useObject`
-- The `tool()` helper uses `parameters` (not `inputSchema`)
+- Use `ai` for server functions (`streamText`, `generateText`, `tool`, `Output.object` via `generateText`)
+- Prefer `generateText` + `Output.object` over deprecated `generateObject`
+- Use `stopWhen: stepCountIs(n)` instead of deprecated `maxSteps`
+- The `tool()` helper uses `inputSchema` (not `parameters`)
 - Use `toUIMessageStreamResponse()` for routes consumed by `useChat`
+- For agents, prefer `ToolLoopAgent` over legacy Experimental_Agent patterns
 
-### Provider Agnostic
-- Never hardcode a specific AI provider
-- Always use `getModel()` from `lib/model.ts`
-- Support Anthropic, OpenAI, and Google via `DEFAULT_MODEL` env var
-- Format: `provider:model-name` (e.g., `anthropic:claude-sonnet-4-5`)
+### Provider Agnostic (AI Gateway)
+- Never hardcode a specific AI provider SDK in lesson or pattern code
+- Always use `getModel()` from `lib/model.ts` — returns a Gateway model id string
+- `DEFAULT_MODEL` accepts `provider/model` or legacy `provider:model` (e.g. `anthropic/claude-sonnet-4-5`)
+- On Vercel: OIDC to AI Gateway; locally: `AI_GATEWAY_API_KEY`
+- Direct `@ai-sdk/*` provider packages remain for composed apps that opt out of Gateway
 
 ### Static-First Architecture
 - The site runs as a fully static app — no API keys needed to browse
@@ -118,10 +120,9 @@ pnpm lint         # ESLint
 ```bash
 NEXT_PUBLIC_SITE_URL=https://ai-sdk-patterns.dev  # Required for registry URLs
 ENABLE_AI_ROUTES=true                                      # Optional: enable AI API routes
-DEFAULT_MODEL=anthropic:claude-sonnet-4-5                  # Optional: default AI model
-ANTHROPIC_API_KEY=                                         # Optional: for live AI routes
-OPENAI_API_KEY=                                            # Optional: for live AI routes
-GOOGLE_GENERATIVE_AI_API_KEY=                              # Optional: for live AI routes
+DEFAULT_MODEL=anthropic/claude-sonnet-4-5                  # Optional: Gateway model id
+AI_GATEWAY_API_KEY=                                        # Optional: local Gateway auth
+ANTHROPIC_API_KEY=                                         # Optional: if not using Gateway
 ```
 
 ## Recent UI/UX Enhancements
