@@ -216,8 +216,8 @@ function MultiStepAgentPreview() {
               <span className="text-foreground">done</span>
             </div>
             <div className="pt-2 border-t border-border/60 leading-relaxed">
-              The AI SDK now supports multi-step agent loops with <CodeInline>maxSteps</CodeInline>,
-              structured output streaming via <CodeInline>streamObject</CodeInline>,
+              The AI SDK now supports multi-step agent loops with <CodeInline>stopWhen: stepCountIs(n)</CodeInline>,
+              structured output via <CodeInline>Output.object</CodeInline>,
               and provider-agnostic tool calling across OpenAI, Anthropic, and Google models.
             </div>
           </div>
@@ -314,9 +314,9 @@ function RagPipelinePreview() {
           <div className="text-xs font-medium text-muted-foreground">Retrieved documents (3)</div>
           <div className="space-y-2">
             {[
-              { score: "0.94", text: "streamText supports tool calling via the tools parameter..." },
-              { score: "0.87", text: "Tools are defined with Zod parameter schemas and execute functions..." },
-              { score: "0.82", text: "The maxSteps option enables multi-step tool loops..." },
+              { score: "0.94", text: "streamText supports tool calling via the tools option..." },
+              { score: "0.87", text: "Tools are defined with Zod inputSchema and execute functions..." },
+              { score: "0.82", text: "stopWhen: stepCountIs(n) enables multi-step tool loops..." },
             ].map((doc, i) => (
               <div key={i} className="rounded border border-border/60 bg-muted p-3 text-xs">
                 <div className="flex items-center justify-between mb-1">
@@ -329,8 +329,8 @@ function RagPipelinePreview() {
           </div>
           <div className="rounded-lg border border-border/60 bg-card p-4 text-sm leading-relaxed">
             To use tools with <CodeInline>streamText</CodeInline>, pass
-            a <CodeInline>tools</CodeInline> object with Zod schemas defining
-            each tool{"'"}s parameters. Set <CodeInline>maxSteps</CodeInline> to
+            a <CodeInline>tools</CodeInline> object with Zod schemas as each tool{"'"}s{" "}
+            <CodeInline>inputSchema</CodeInline>. Set <CodeInline>stopWhen: stepCountIs(n)</CodeInline> to
             enable multi-step tool execution loops.
           </div>
         </div>

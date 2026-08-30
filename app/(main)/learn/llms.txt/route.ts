@@ -23,7 +23,7 @@ export async function GET() {
     })
     .join("\n\n");
 
-  const body = `# AI SDK Patterns — Learn
+  const body = `# AI SDK Patterns — Building agents from first principles
 
 > A free TypeScript course on how agents work with the Vercel AI SDK v6.
 > Every term is defined on first use. Code is provider-agnostic via getModel().

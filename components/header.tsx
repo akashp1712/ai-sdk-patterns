@@ -10,7 +10,11 @@ import { patterns } from "@/lib/patterns";
 import { cn } from "@/lib/utils";
 import { SITE_SHELL } from "@/lib/site";
 
-const navLinks = [{ href: "/learn", label: "Learn" }] as const;
+const navLinks = [
+  { href: "/patterns", label: "Patterns" },
+  { href: "/learn", label: "Learn", badge: "new" },
+  { href: "/compose", label: "Compose" },
+] as const;
 
 export function Header() {
   const pathname = usePathname();
@@ -50,6 +54,11 @@ export function Header() {
               )}
             >
               {link.label}
+              {"badge" in link && link.badge && (
+                <span className="text-[9px] font-semibold uppercase tracking-wider px-1.5 py-px rounded-full bg-foreground/8 text-muted-foreground">
+                  {link.badge}
+                </span>
+              )}
             </Link>
           ))}
           <a
@@ -101,6 +110,11 @@ export function Header() {
                 )}
               >
                 {link.label}
+                {"badge" in link && link.badge && (
+                  <span className="text-[9px] font-semibold uppercase tracking-wider px-1.5 py-px rounded-full bg-foreground/8 text-muted-foreground">
+                    {link.badge}
+                  </span>
+                )}
               </Link>
             ))}
             <a

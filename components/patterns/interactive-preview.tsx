@@ -197,7 +197,7 @@ function StructuredOutputInteractive() {
         {result || <span className="text-muted-foreground">Click generate to see structured output...</span>}
       </div>
       <p className="text-xs text-muted-foreground">
-        🔒 Demo mode - uses `generateObject` with real AI providers
+        🔒 Demo mode - uses `generateText` + `Output.object` with real AI providers
       </p>
     </div>
   );
@@ -579,15 +579,15 @@ function RagPipelineInteractive() {
     setTimeout(() => {
       setStage("documents");
       setDocuments([
-        { score: "0.94", text: "streamText supports tool calling via the tools parameter..." },
-        { score: "0.87", text: "Tools are defined with Zod parameter schemas and execute functions..." },
-        { score: "0.82", text: "The maxSteps option enables multi-step tool loops..." },
+        { score: "0.94", text: "streamText supports tool calling via the tools option..." },
+        { score: "0.87", text: "Tools are defined with Zod inputSchema and execute functions..." },
+        { score: "0.82", text: "stopWhen: stepCountIs(n) enables multi-step tool loops..." },
       ]);
       setTimeout(() => {
         setStage("generating");
         setTimeout(() => {
           setStage("complete");
-          setAnswer("To use tools with streamText, pass a tools object with Zod schemas defining each tool's parameters. Set maxSteps to enable multi-step tool execution loops.");
+          setAnswer("To use tools with streamText, pass a tools object with Zod inputSchema on each tool. Set stopWhen: stepCountIs(n) to enable multi-step tool execution loops.");
           setIsSearching(false);
         }, 800);
       }, 600);

@@ -26,14 +26,14 @@ export const patternsNavigation: NavSection[] = [
     ],
   },
   {
-    title: "Advanced Patterns",
+    title: "Agent Patterns",
     items: [
       { title: "Multi-Step Agent", href: "/patterns/multi-step-agent" },
-      { title: "RAG Pipeline", href: "/patterns/rag-pipeline" },
       { title: "Human in the Loop", href: "/patterns/human-in-the-loop" },
+      { title: "Web Search Agent", href: "/patterns/web-search" },
+      { title: "RAG Pipeline", href: "/patterns/rag-pipeline" },
       { title: "MCP Client Agent", href: "/patterns/mcp-client" },
-      { title: "Text-to-SQL", href: "/patterns/text-to-sql" },
-      { title: "Multi-Modal Chat", href: "/patterns/multimodal-chat" },
+      { title: "Chat with Citations", href: "/patterns/chat-with-citations" },
     ],
   },
   {

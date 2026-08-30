@@ -4,6 +4,7 @@ import { IllustrationCard, IllustrationGrid } from "@/components/ui/illustration
 import { motion } from "motion/react";
 import { Download, Code, Sparkles, Terminal, Copy, ArrowRight, Zap, GitBranch, Wrench } from "lucide-react";
 import { patterns } from "@/lib/patterns";
+import { sdkPatterns } from "@/lib/catalog";
 
 function DownloadablePatternsIllustration() {
   return (
@@ -360,7 +361,7 @@ function GithubIllustration() {
 
 const features = [
   {
-    title: `${patterns.length} Downloadable Patterns`,
+    title: `${sdkPatterns(patterns).length} Downloadable Patterns`,
     description: "Install any pattern via CLI or copy code instantly. No setup required.",
     illustration: <DownloadablePatternsIllustration />,
     href: "/patterns",

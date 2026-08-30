@@ -1,12 +1,12 @@
 import { CurriculumIndex } from "@/components/learn/curriculum-index";
 import { JsonLd } from "@/components/json-ld";
 import { courseJsonLd } from "@/lib/learn-seo";
+import { COURSE_CTA, COURSE_DESCRIPTION } from "@/lib/site";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Learn AI SDK from first principles",
-  description:
-    "A free TypeScript course on the Vercel AI SDK v6 — what a language model is, how you call one from Next.js, and how the agent loop works when your code runs in the middle.",
+  title: COURSE_CTA,
+  description: COURSE_DESCRIPTION,
   alternates: {
     canonical: "/learn",
     types: {
@@ -14,9 +14,9 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: "Learn AI SDK from first principles",
+    title: COURSE_CTA,
     description:
-      "Free TypeScript curriculum: the model, the agent loop, and context — with installable labs.",
+      "Free TypeScript curriculum: the model, the agent loop, and context — then installable patterns.",
     url: "/learn",
     type: "website",
   },

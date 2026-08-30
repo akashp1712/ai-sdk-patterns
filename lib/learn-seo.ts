@@ -4,7 +4,15 @@ import {
   getFirstTopicPathForTrack,
   getTopicPath,
 } from "./learning-navigation";
-import { AUTHOR, COURSE_PUBLISHED, COURSE_UPDATED, SITE_NAME, SITE_URL } from "./site";
+import {
+  AUTHOR,
+  COURSE_DESCRIPTION,
+  COURSE_PUBLISHED,
+  COURSE_TITLE,
+  COURSE_UPDATED,
+  SITE_NAME,
+  SITE_URL,
+} from "./site";
 
 export interface LessonFaq {
   q: string;
@@ -150,7 +158,7 @@ export function lessonJsonLd(
         },
         isPartOf: {
           "@type": "Course",
-          name: "AI from first principles",
+          name: COURSE_TITLE,
           url: `${SITE_URL}/learn`,
         },
         speakable: {
@@ -205,9 +213,8 @@ export function siteJsonLd() {
       {
         "@type": "Course",
         "@id": `${SITE_URL}/learn#course`,
-        name: "AI from first principles",
-        description:
-          "A free TypeScript course on the Vercel AI SDK v6 — from the first token to an agent loop you write in Next.js.",
+        name: COURSE_TITLE,
+        description: COURSE_DESCRIPTION,
         url: `${SITE_URL}/learn`,
         isAccessibleForFree: true,
         provider: {
@@ -257,9 +264,8 @@ export function courseJsonLd() {
       {
         "@type": "Course",
         "@id": `${SITE_URL}/learn#course`,
-        name: "AI from first principles",
-        description:
-          "A free TypeScript course on the Vercel AI SDK v6 — what a language model is, how you call one from Next.js, and how the agent loop works when your code runs in the middle.",
+        name: COURSE_TITLE,
+        description: COURSE_DESCRIPTION,
         url: `${SITE_URL}/learn`,
         isAccessibleForFree: true,
         inLanguage: "en",

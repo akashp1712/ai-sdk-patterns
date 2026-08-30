@@ -1,4 +1,5 @@
 import { patterns } from "@/lib/patterns";
+import { sortSdkCatalog } from "@/lib/catalog";
 import { ComposeClient } from "./compose-client";
 
 export const metadata = {
@@ -13,7 +14,7 @@ export const metadata = {
 };
 
 export default function ComposePage() {
-  const patternSummaries = patterns.map((p) => ({
+  const patternSummaries = sortSdkCatalog(patterns).map((p) => ({
     id: p.id,
     title: p.title,
     description: p.description,

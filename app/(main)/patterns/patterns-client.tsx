@@ -6,67 +6,76 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import {
   Zap, Blocks, GitBranch, Wrench, ArrowRight,
-  Search, Workflow, Code2,
+  Search, Workflow, Code2, Bot,
 } from "lucide-react";
 import type { PatternMeta, PatternCategory } from "@/lib/patterns";
 import { getPatternIllustration } from "@/components/patterns/pattern-illustrations";
+import { isMastraPattern, sortSdkCatalog } from "@/lib/catalog";
 
-const validCategories = ["chat", "core", "agents", "tools", "workflows"] as const;
+type FilterId = PatternCategory | "all" | "mastra";
 
-const categories: { id: PatternCategory | "all"; label: string; icon: React.ReactNode }[] = [
-  { id: "all", label: "All labs", icon: <Code2 className="h-4 w-4" /> },
+const sdkCategories = ["chat", "core", "agents", "tools", "workflows"] as const;
+
+const categories: { id: FilterId; label: string; icon: React.ReactNode }[] = [
+  { id: "all", label: "All Patterns", icon: <Code2 className="h-4 w-4" /> },
   { id: "chat", label: "Chat", icon: <Zap className="h-4 w-4" /> },
   { id: "core", label: "Core / SDK", icon: <Blocks className="h-4 w-4" /> },
   { id: "agents", label: "Agents", icon: <GitBranch className="h-4 w-4" /> },
   { id: "tools", label: "Tools", icon: <Wrench className="h-4 w-4" /> },
   { id: "workflows", label: "Workflows", icon: <Workflow className="h-4 w-4" /> },
+  { id: "mastra", label: "Mastra", icon: <Bot className="h-4 w-4" /> },
 ];
 
+function parseFilter(cat: string | null): FilterId {
+  if (cat === "mastra") return "mastra";
+  if (cat && (sdkCategories as readonly string[]).includes(cat)) {
+    return cat as PatternCategory;
+  }
+  return "all";
+}
 
 export function PatternsClient({ patterns }: { patterns: PatternMeta[] }) {
   const searchParams = useSearchParams();
-  const [activeCategory, setActiveCategory] = useState<PatternCategory | "all">("all");
+  const [activeCategory, setActiveCategory] = useState<FilterId>("all");
   const [search, setSearch] = useState("");
 
-  // Sync URL params on mount
   useEffect(() => {
-    const cat = searchParams.get("category");
-    const q = searchParams.get("search");
-    if (cat && (validCategories as readonly string[]).includes(cat)) {
-      setActiveCategory(cat as PatternCategory);
-    }
-    if (q) {
-      setSearch(q);
-    }
+    setActiveCategory(parseFilter(searchParams.get("category")));
+    setSearch(searchParams.get("search") ?? "");
   }, [searchParams]);
 
-  const filtered = patterns.filter((p) => {
-    const matchesCategory = activeCategory === "all" || p.category === activeCategory;
+  const sdk = sortSdkCatalog(patterns);
+  const mastra = patterns.filter(isMastraPattern);
+  const catalog = activeCategory === "mastra" ? mastra : sdk;
+
+  const filtered = catalog.filter((p) => {
+    const matchesCategory =
+      activeCategory === "all" ||
+      activeCategory === "mastra" ||
+      p.category === activeCategory;
+    const q = search.toLowerCase();
     const matchesSearch =
-      !search ||
-      p.title.toLowerCase().includes(search.toLowerCase()) ||
-      p.description.toLowerCase().includes(search.toLowerCase()) ||
-      p.tags.some((t) => t.toLowerCase().includes(search.toLowerCase()));
+      !q ||
+      p.title.toLowerCase().includes(q) ||
+      p.description.toLowerCase().includes(q) ||
+      p.tags.some((t) => t.toLowerCase().includes(q));
     return matchesCategory && matchesSearch;
   });
 
+  const subtitle =
+    activeCategory === "mastra"
+      ? `${filtered.length} Mastra ports — same ideas, Mastra APIs`
+      : activeCategory === "all"
+        ? `${catalog.length} AI SDK patterns — primitives, then the agent loop`
+        : `${filtered.length} patterns in ${activeCategory}`;
+
   return (
     <div>
-      {/* Header */}
-      <div className="mb-10 max-w-xl">
-        <h1 className="text-3xl font-semibold tracking-tight mb-3">Labs</h1>
-        <p className="text-[15px] text-muted-foreground leading-relaxed">
-          Installable Next.js sources. If you&apos;re learning, start with the{" "}
-          <Link href="/learn" className="text-foreground underline-offset-4 hover:underline">
-            syllabus
-          </Link>
-          {activeCategory === "all"
-            ? ` — ${patterns.length} labs in the catalog.`
-            : ` — ${filtered.length} in ${activeCategory}.`}
-        </p>
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold tracking-tight mb-2">Patterns</h1>
+        <p className="text-base text-muted-foreground">{subtitle}</p>
       </div>
 
-      {/* Mobile category pills */}
       <div className="flex gap-2 overflow-x-auto pb-4 lg:hidden mb-4">
         {categories.map((cat) => (
           <button
@@ -84,7 +93,6 @@ export function PatternsClient({ patterns }: { patterns: PatternMeta[] }) {
         ))}
       </div>
 
-      {/* Mobile search */}
       <div className="relative lg:hidden mb-6">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <input
@@ -96,7 +104,6 @@ export function PatternsClient({ patterns }: { patterns: PatternMeta[] }) {
         />
       </div>
 
-      {/* Pattern grid */}
       {filtered.length === 0 ? (
         <div className="text-center py-20">
           <p className="text-muted-foreground">No patterns found.</p>

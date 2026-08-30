@@ -22,7 +22,7 @@ A collection of production-ready AI SDK v6 patterns — chat, agents, tool calli
 | Pattern | Difficulty | Description |
 |---|---|---|
 | Streaming Chat | Beginner | `streamText` + `useChat` for real-time token streaming |
-| Structured Output | Beginner | `generateObject` with Zod schemas |
+| Structured Output | Beginner | `generateText` + `Output.object` with Zod schemas |
 | Text Generation | Beginner | Basic `generateText` with form input |
 | Image Generation | Intermediate | `generateImage` with base64 rendering |
 | Streaming Object | Intermediate | `streamObject` with partial JSON streaming |
@@ -43,7 +43,7 @@ A collection of production-ready AI SDK v6 patterns — chat, agents, tool calli
 | Pattern | Difficulty | Description |
 |---|---|---|
 | Tool Calling | Intermediate | `tools` param + multi-step tool loop |
-| Multi-Step Agent | Advanced | `maxSteps` + automatic tool result forwarding |
+| Multi-Step Agent | Advanced | `stopWhen: stepCountIs(n)` + automatic tool result forwarding |
 | Routing Agent | Intermediate | Route to specialized sub-agents based on input |
 | Orchestrator Agent | Advanced | Parent agent delegates to child agents |
 | Evaluator Optimizer | Advanced | Generate, evaluate, iterate loop |

@@ -22,6 +22,7 @@ import {
   BookOpen,
 } from "lucide-react";
 import { flattenCurriculum } from "@/lib/learning-navigation";
+import { isMastraPatternId } from "@/lib/catalog";
 
 interface PatternEntry {
   id: string;
@@ -39,8 +40,9 @@ const categoryIcons: Record<string, React.ReactNode> = {
 };
 
 const pages = [
-  { title: "Learn", href: "/learn", icon: <Search className="h-4 w-4 text-muted-foreground" /> },
-  { title: "Labs", href: "/patterns", icon: <Code2 className="h-4 w-4 text-muted-foreground" /> },
+  { title: "Patterns", href: "/patterns", icon: <Code2 className="h-4 w-4 text-muted-foreground" /> },
+  { title: "Compose", href: "/compose", icon: <Search className="h-4 w-4 text-muted-foreground" /> },
+  { title: "Learn to build agents", href: "/learn", icon: <BookOpen className="h-4 w-4 text-muted-foreground" /> },
 ];
 
 export function CommandSearch({ patterns }: { patterns: PatternEntry[] }) {
@@ -73,7 +75,9 @@ export function CommandSearch({ patterns }: { patterns: PatternEntry[] }) {
   );
 
   // Group patterns by category
-  const grouped = patterns.reduce<Record<string, PatternEntry[]>>((acc, p) => {
+  const sdk = patterns.filter((p) => !isMastraPatternId(p.id));
+  const mastra = patterns.filter((p) => isMastraPatternId(p.id));
+  const grouped = sdk.reduce<Record<string, PatternEntry[]>>((acc, p) => {
     (acc[p.category] ??= []).push(p);
     return acc;
   }, {});
@@ -94,7 +98,7 @@ export function CommandSearch({ patterns }: { patterns: PatternEntry[] }) {
 
       {mounted ? (
       <CommandDialog open={open} onOpenChange={setOpen}>
-        <CommandInput placeholder="Search lessons, labs, pages..." />
+        <CommandInput placeholder="Search patterns, lessons, pages..." />
         <CommandList>
           <CommandEmpty>No results found.</CommandEmpty>
 
@@ -150,6 +154,24 @@ export function CommandSearch({ patterns }: { patterns: PatternEntry[] }) {
               ))}
             </CommandGroup>
           ))}
+
+          {mastra.length > 0 ? (
+            <CommandGroup heading="Mastra">
+              {mastra.map((pattern) => (
+                <CommandItem
+                  key={pattern.id}
+                  onSelect={() => navigate(`/patterns/${pattern.id}`)}
+                  className="gap-3"
+                >
+                  {categoryIcons[pattern.category] ?? <Code2 className="h-4 w-4 text-muted-foreground" />}
+                  <div className="flex flex-col">
+                    <span>{pattern.title}</span>
+                    <span className="text-xs text-muted-foreground line-clamp-1">{pattern.description}</span>
+                  </div>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          ) : null}
         </CommandList>
       </CommandDialog>
       ) : null}

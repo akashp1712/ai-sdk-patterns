@@ -154,10 +154,10 @@ export function getModel(id?: string) {
     id: "structured-output",
     title: "Structured Output",
     description:
-      "Generate typed, validated JSON data using Zod schemas and the generateObject function.",
+      "Generate typed, validated JSON data using Zod schemas and generateText with Output.object.",
     category: "core",
     difficulty: "beginner",
-    tags: ["structured-output", "zod", "generateObject", "schema"],
+    tags: ["structured-output", "zod", "Output.object", "schema"],
     relatedPatterns: ["streaming-chat", "tool-calling"],
     files: [
       {
@@ -454,6 +454,8 @@ export async function POST(req: Request) {
         content: `"use client";
 
 import { useChat } from "@ai-sdk/react";
+import { DefaultChatTransport } from "ai";
+import { useState } from "react";
 
 function WeatherCard({ city, temp, condition }: { city: string; temp: number; condition: string }) {
   return (
@@ -481,21 +483,18 @@ function StockCard({ symbol, price, change }: { symbol: string; price: number; c
   );
 }
 
-function ToolResult({ name, args }: { name: string; args: Record<string, unknown> }) {
-  switch (name) {
-    case "showWeather":
-      return <WeatherCard city={args.city as string} temp={args.temp as number} condition={args.condition as string} />;
-    case "showStock":
-      return <StockCard symbol={args.symbol as string} price={args.price as number} change={args.change as number} />;
-    default:
-      return <pre className="text-xs bg-muted p-2 rounded">{JSON.stringify(args, null, 2)}</pre>;
-  }
-}
-
 export default function GenerativeUIPage() {
-  const { messages, input, handleInputChange, handleSubmit, isLoading } = useChat({
-    api: "/api/generative-ui/chat",
+  const [input, setInput] = useState("");
+  const { messages, sendMessage, isLoading } = useChat({
+    transport: new DefaultChatTransport({ api: "/api/generative-ui/chat" }),
   });
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!input?.trim()) return;
+    sendMessage({ text: input });
+    setInput("");
+  }
 
   return (
     <div className="flex flex-col h-[600px] max-w-2xl mx-auto">
@@ -508,14 +507,37 @@ export default function GenerativeUIPage() {
         )}
         {messages.map((message) => (
           <div key={message.id} className={\`flex \${message.role === "user" ? "justify-end" : "justify-start"}\`}>
-            <div className={\`max-w-[80%] rounded-lg px-4 py-2 text-sm \${message.role === "user" ? "bg-primary text-primary-foreground" : "bg-muted"}\`}>
+            <div className={\`max-w-[80%] rounded-lg px-4 py-2 text-sm space-y-2 \${message.role === "user" ? "bg-primary text-primary-foreground" : "bg-muted"}\`}>
               {message.parts?.map((part, i) => {
                 if (part.type === "text") return <span key={i}>{part.text}</span>;
-                if (part.type === "tool-invocation") {
-                  return <ToolResult key={i} name={part.toolInvocation.toolName} args={part.toolInvocation.args} />;
+                if (
+                  part.type === "tool-showWeather" &&
+                  (part.state === "input-available" || part.state === "output-available")
+                ) {
+                  return (
+                    <WeatherCard
+                      key={i}
+                      city={part.input.city}
+                      temp={part.input.temp}
+                      condition={part.input.condition}
+                    />
+                  );
+                }
+                if (
+                  part.type === "tool-showStock" &&
+                  (part.state === "input-available" || part.state === "output-available")
+                ) {
+                  return (
+                    <StockCard
+                      key={i}
+                      symbol={part.input.symbol}
+                      price={part.input.price}
+                      change={part.input.change}
+                    />
+                  );
                 }
                 return null;
-              }) ?? message.content}
+              })}
             </div>
           </div>
         ))}
@@ -523,7 +545,7 @@ export default function GenerativeUIPage() {
       <form onSubmit={handleSubmit} className="border-t p-4 flex gap-2">
         <input
           value={input}
-          onChange={handleInputChange}
+          onChange={(e) => setInput(e.target.value)}
           placeholder="Ask for a UI component..."
           className="flex-1 rounded-md border bg-background px-3 py-2 text-sm"
         />
@@ -558,7 +580,7 @@ export async function POST(req: Request) {
     tools: {
       showWeather: tool({
         description: "Show a weather card for a city",
-        parameters: z.object({
+        inputSchema: z.object({
           city: z.string(),
           temp: z.number(),
           condition: z.string(),
@@ -566,7 +588,7 @@ export async function POST(req: Request) {
       }),
       showStock: tool({
         description: "Show a stock price card",
-        parameters: z.object({
+        inputSchema: z.object({
           symbol: z.string(),
           price: z.number(),
           change: z.number(),
@@ -584,10 +606,10 @@ export async function POST(req: Request) {
     id: "multi-step-agent",
     title: "Multi-Step Agent",
     description:
-      "Build an agent that orchestrates multiple tool calls in sequence, using the AI SDK's maxSteps and automatic tool result forwarding.",
+      "Build an agent that orchestrates multiple tool calls in sequence, using stopWhen: stepCountIs() and automatic tool result forwarding.",
     category: "agents",
     difficulty: "advanced",
-    tags: ["agent", "multi-step", "orchestration", "maxSteps"],
+    tags: ["agent", "multi-step", "orchestration", "stepCountIs"],
     badges: ["popular"],
     relatedPatterns: ["tool-calling", "human-in-the-loop"],
     files: [
@@ -1388,13 +1410,13 @@ providers including OpenAI, Anthropic, and Google.\`,
     id: "2",
     content: \`streamText is the primary function for streaming text
 generation. It supports tool calling, multi-step agent loops, and
-returns a DataStreamResponse for use with useChat on the client.\`,
+returns toUIMessageStreamResponse for use with useChat on the client.\`,
   },
   {
     id: "3",
-    content: \`generateObject uses Zod schemas to produce structured,
+    content: \`generateText with Output.object uses Zod schemas to produce structured,
 type-safe JSON output from AI models. It validates the output against
-the schema and returns typed data.\`,
+the schema and returns typed data on result.output.\`,
   },
   {
     id: "4",
@@ -1405,8 +1427,8 @@ It works with any AI SDK backend route.\`,
   {
     id: "5",
     content: \`Tool calling allows AI models to invoke functions during
-generation. Tools are defined with Zod parameter schemas and execute
-functions. The maxSteps option enables multi-step tool loops.\`,
+generation. Tools are defined with Zod inputSchema and execute
+functions. stopWhen: stepCountIs(n) enables multi-step tool loops.\`,
   },
 ];
 
@@ -2197,20 +2219,20 @@ According to recent studies, AI adoption has increased by 35% [1]. This growth i
         content: `"use server";
 
 import { openai } from "@ai-sdk/openai";
-import { generateText, tool } from "ai";
+import { generateText, tool, stepCountIs } from "ai";
 import { sleep, defineHook } from "workflow";
 import { z } from "zod";
 
 // Example tools (expand as needed)
 const calculator = tool({
   description: "Calculate math expressions",
-  parameters: z.object({ expression: z.string() }),
+  inputSchema: z.object({ expression: z.string() }),
   execute: async ({ expression }) => eval(expression).toString(), // ⚠️ use safe eval in prod
 });
 
 const webSearch = tool({
   description: "Search the web for current info",
-  parameters: z.object({ query: z.string() }),
+  inputSchema: z.object({ query: z.string() }),
   execute: async ({ query }) => \`Mock search results for "\${query}"...\`, // replace with real search
 });
 
@@ -2235,7 +2257,7 @@ export async function durableChatAgent({
     model: openai("gpt-4o-mini"),
     messages,
     tools: { calculator, webSearch },
-    maxSteps: 5, // prevent infinite loops
+    stopWhen: stepCountIs(5),
   });
 
   const response = result.text;
@@ -2325,7 +2347,7 @@ export function getModel(id?: string) {
         content: `"use client";
 
 import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport } from "ai";
+import { DefaultChatTransport, isToolUIPart } from "ai";
 import { useState } from "react";
 
 export default function MCPClientPage() {
@@ -2393,18 +2415,20 @@ export default function MCPClientPage() {
             >
               {message.parts?.map((part, i) => {
                 if (part.type === "text") return <span key={i}>{part.text}</span>;
-                if (part.type === "tool-invocation") {
+                if (isToolUIPart(part)) {
                   return (
                     <div key={i} className="my-2 rounded border bg-background p-2 text-xs font-mono">
                       <div className="text-muted-foreground mb-1">
-                        Tool: {part.toolInvocation.toolName}
+                        Tool: {part.toolName}
                       </div>
-                      <div className="text-muted-foreground mb-1">
-                        Args: {JSON.stringify(part.toolInvocation.args)}
-                      </div>
-                      {part.toolInvocation.state === "result" && (
+                      {(part.state === "input-available" || part.state === "output-available") && (
+                        <div className="text-muted-foreground mb-1">
+                          Args: {JSON.stringify(part.input)}
+                        </div>
+                      )}
+                      {part.state === "output-available" && (
                         <div className="text-foreground">
-                          Result: {JSON.stringify(part.toolInvocation.result)}
+                          Result: {JSON.stringify(part.output)}
                         </div>
                       )}
                     </div>
@@ -2448,9 +2472,9 @@ export default function MCPClientPage() {
       {
         path: "app/api/mcp/route.ts",
         lang: "typescript",
-        content: `import { streamText } from "ai";
+        content: `import { streamText, stepCountIs } from "ai";
 import { getModel } from "@/lib/model";
-import { experimental_createMCPClient as createMCPClient } from "ai";
+import { createMCPClient } from "@ai-sdk/mcp";
 
 export async function POST(req: Request) {
   const { messages } = await req.json();
@@ -2471,7 +2495,7 @@ export async function POST(req: Request) {
       model: getModel(),
       messages,
       tools: mcpTools,
-      maxSteps: 5,
+      stopWhen: stepCountIs(5),
       onFinish: async () => {
         await mcpClient.close();
       },
@@ -2718,14 +2742,19 @@ export default function TextToSQLPage() {
                     if (part.type === "text") {
                       return <div key={i} className="bg-muted rounded-lg px-4 py-2 text-sm">{part.text}</div>;
                     }
-                    if (part.type === "tool-invocation" && part.toolInvocation.state === "result") {
-                      const result = part.toolInvocation.result;
+                    if (part.type === "tool-executeSql" && part.state === "output-available") {
+                      const result = part.output as {
+                        columns: string[];
+                        rows: Record<string, unknown>[];
+                        rowCount: number;
+                        error?: string;
+                      };
                       return (
                         <div key={i} className="rounded-lg border bg-card overflow-hidden">
                           {/* SQL query */}
                           <div className="px-4 py-2 border-b bg-muted/50">
                             <code className="text-xs font-mono text-muted-foreground">
-                              {part.toolInvocation.args?.query}
+                              {part.input.query}
                             </code>
                           </div>
                           {/* Results table */}
@@ -2809,7 +2838,7 @@ export default function TextToSQLPage() {
       {
         path: "app/api/sql/route.ts",
         lang: "typescript",
-        content: `import { streamText, tool } from "ai";
+        content: `import { streamText, tool, stepCountIs } from "ai";
 import { z } from "zod";
 import { getModel } from "@/lib/model";
 import { getDb } from "@/lib/db";
@@ -2844,7 +2873,7 @@ Rules:
     tools: {
       executeSql: tool({
         description: "Execute a read-only SQL query against the database and return results",
-        parameters: z.object({
+        inputSchema: z.object({
           query: z.string().describe("The SQL SELECT query to execute"),
         }),
         execute: async ({ query }) => {
@@ -2865,7 +2894,7 @@ Rules:
         },
       }),
     },
-    maxSteps: 3,
+    stopWhen: stepCountIs(3),
   });
 
   return result.toUIMessageStreamResponse();

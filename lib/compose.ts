@@ -216,6 +216,7 @@ function generatePackageJson(selected: PatternMeta[]): string {
   const optionalDeps: Record<string, string> = {
     "lucide-react": "^0.562.0",
     "better-sqlite3": "^11.0.0",
+    "@ai-sdk/mcp": "^2.0.0",
     "@modelcontextprotocol/sdk": "^1.0.0",
     "@mastra/core": "^1.27.0",
   };

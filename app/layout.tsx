@@ -4,6 +4,7 @@ import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { SITE_URL } from "@/lib/site";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -14,17 +15,16 @@ const geistMono = localFont({
   variable: "--font-geist-mono",
 });
 
-const BASE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://ai-sdk-patterns.dev";
+const BASE_URL = SITE_URL;
 
 export const metadata: Metadata = {
   metadataBase: new URL(BASE_URL),
   title: {
-    default: "AI SDK Patterns — Become fluent in agents",
+    default: "AI SDK Patterns — Compose AI Apps from Open-Source Patterns",
     template: "%s | AI SDK Patterns",
   },
   description:
-    "A TypeScript course on how agents work with the Vercel AI SDK. From the first token to a tool loop you write in your own Next.js app.",
+    "Open-source, composable AI SDK patterns you can mix into full-stack Next.js apps. Chat, agents, tool calling, RAG, workflows — install individually or combine with the Composer. Free, provider-agnostic, no paywalls.",
   keywords: [
     "AI SDK",
     "Vercel AI SDK",
@@ -48,9 +48,9 @@ export const metadata: Metadata = {
     "AI workflow",
   ],
   openGraph: {
-    title: "AI SDK Patterns — Become fluent in agents",
+    title: "AI SDK Patterns — Compose AI Apps from Open-Source Patterns",
     description:
-      "A TypeScript course on how agents work with the Vercel AI SDK. From the first token to a tool loop you write in your own Next.js app.",
+      "Composable AI SDK patterns. Install one or compose many into a full Next.js app. Chat, agents, tools, workflows — free and provider-agnostic.",
     url: BASE_URL,
     siteName: "AI SDK Patterns",
     type: "website",
@@ -58,9 +58,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "AI SDK Patterns — Become fluent in agents",
+    title: "AI SDK Patterns — Compose AI Apps from Open-Source Patterns",
     description:
-      "A TypeScript course on how agents work with the Vercel AI SDK. From the first token to a tool loop you write in your own Next.js app.",
+      "Composable AI SDK patterns. Install one or combine many into a full Next.js app. Free and provider-agnostic.",
   },
   alternates: {
     canonical: BASE_URL,

@@ -1,48 +1,53 @@
 import { patterns } from "@/lib/patterns";
+import {
+  featuredPatterns,
+  isMastraPattern,
+  sdkPatterns,
+} from "@/lib/catalog";
 
 export const dynamic = "force-static";
 
 const BASE_URL =
   process.env.NEXT_PUBLIC_SITE_URL || "https://ai-sdk-patterns.dev";
 
-const CATEGORY_ORDER = ["core", "chat", "agents", "tools", "workflows"] as const;
-const CATEGORY_LABEL: Record<(typeof CATEGORY_ORDER)[number], string> = {
-  core: "Core",
-  chat: "Chat",
-  agents: "Agents",
-  tools: "Tools",
-  workflows: "Workflows",
-};
+function patternLine(p: (typeof patterns)[number]) {
+  return `- ${p.id}: ${p.description}\n  - Difficulty: ${p.difficulty}\n  - Install: npx shadcn add ${BASE_URL}/r/${p.id}\n  - Details: ${BASE_URL}/patterns/${p.id}`;
+}
 
 export async function GET() {
-  const byCategory = Object.fromEntries(
-    CATEGORY_ORDER.map((c) => [c, patterns.filter((p) => p.category === c)]),
-  ) as Record<(typeof CATEGORY_ORDER)[number], typeof patterns>;
-
-  const sections = CATEGORY_ORDER.filter((c) => byCategory[c].length > 0)
-    .map((c) => {
-      const items = byCategory[c]
-        .map(
-          (p) =>
-            `- ${p.id}: ${p.description}\n  - Difficulty: ${p.difficulty}\n  - Install: npx shadcn add ${BASE_URL}/r/${p.id}\n  - Details: ${BASE_URL}/patterns/${p.id}`,
-        )
-        .join("\n\n");
-      return `### ${CATEGORY_LABEL[c]}\n\n${items}`;
-    })
-    .join("\n\n");
+  const featured = featuredPatterns(patterns);
+  const featuredIds = new Set(featured.map((p) => p.id));
+  const moreSdk = sdkPatterns(patterns).filter((p) => !featuredIds.has(p.id));
+  const mastra = patterns.filter(isMastraPattern);
 
   const body = `# AI SDK Patterns
 
-> Production-ready patterns for building AI applications with the Vercel AI SDK v6.
+> Composable full-stack patterns for the Vercel AI SDK v6. Start with primitives, then the agent loop.
 
 ## About
 
-${patterns.length} full-stack patterns for chat, tool calling, agent loops, RAG, MCP, and workflows. Each pattern is a complete Next.js app (API route + React UI) you can install, download, or copy.
+${sdkPatterns(patterns).length} AI SDK patterns (plus ${mastra.length} Mastra ports). Each is a complete Next.js app (API route + React UI) you can install, download, or copy.
 
 - Website: ${BASE_URL}
 - GitHub: https://github.com/akashp1712/ai-sdk-patterns
 - Stack: Next.js 16, AI SDK v6, React 19, shadcn/ui, Tailwind CSS v4
 - Providers: Anthropic Claude, OpenAI, Google Gemini (swap via DEFAULT_MODEL)
+
+## Start here — agent loop
+
+Primitives for calling a model, then tools, HITL, retrieval, and MCP.
+
+${featured.map(patternLine).join("\n\n")}
+
+## More AI SDK patterns
+
+${moreSdk.map(patternLine).join("\n\n")}
+
+## Mastra ports
+
+Same ideas implemented with Mastra APIs. Prefer the AI SDK patterns above unless you are already on Mastra.
+
+${mastra.map(patternLine).join("\n\n")}
 
 ## Install a pattern
 
@@ -72,19 +77,15 @@ Every file of every pattern inlined in one document (for LLM context):
 GET ${BASE_URL}/llms-full.txt
 \`\`\`
 
-## Patterns
-
-${sections}
-
 ## Composition Engine
 
-Select multiple patterns and generate an integrated Next.js app with shared routing, model helpers, and merged dependencies.
+Select multiple AI SDK patterns and generate an integrated Next.js app with shared routing, model helpers, and merged dependencies.
 
 - URL: ${BASE_URL}/compose
 
-## Learn (free TypeScript curriculum)
+## Learn to build agents from first principles
 
-A first-principles course: what a language model is, how you call one from Next.js with the AI SDK, then the agent loop and context windows. Each lesson has an HTML page and a markdown twin.
+A TypeScript course: what a language model is, how you call one from Next.js with the AI SDK, then the agent loop and context windows. Each lesson has an HTML page and a markdown twin.
 
 - Roadmap: ${BASE_URL}/learn
 - Learn index for LLMs: ${BASE_URL}/learn/llms.txt

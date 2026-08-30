@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
 import {
-  Zap, Blocks, GitBranch, Wrench, Workflow,
+  Zap, Blocks, GitBranch, Wrench, Workflow, Bot,
 } from "lucide-react";
 import type { PatternMeta, PatternCategory } from "@/lib/patterns";
+import { featuredFirst, isMastraPatternId } from "@/lib/catalog";
 
 const categoryMeta: Record<PatternCategory, { label: string; icon: React.ReactNode }> = {
   core: { label: "Core / SDK", icon: <Blocks className="h-4 w-4" /> },
@@ -20,14 +21,19 @@ const categoryOrder: PatternCategory[] = ["core", "chat", "agents", "tools", "wo
 
 export function PatternsSidebar({ patterns }: { patterns: PatternMeta[] }) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const mastraFilter = searchParams.get("category") === "mastra";
+  const onMastraPattern = isMastraPatternId(pathname.split("/").at(-1) ?? "");
 
   const grouped = categoryOrder
     .map((cat) => ({
       category: cat,
       ...categoryMeta[cat],
-      items: patterns.filter((p) => p.category === cat),
+      items: featuredFirst(patterns.filter((p) => p.category === cat)),
     }))
     .filter((g) => g.items.length > 0);
+
+  const allActive = pathname === "/patterns" && !mastraFilter;
 
   return (
     <aside className="w-56 shrink-0 hidden lg:block border-r border-border/60 pr-8">
@@ -36,7 +42,7 @@ export function PatternsSidebar({ patterns }: { patterns: PatternMeta[] }) {
           href="/patterns"
           className={cn(
             "block px-3 py-2 rounded-md text-[13px] font-medium transition-colors",
-            pathname === "/patterns"
+            allActive
               ? "text-foreground bg-secondary"
               : "text-muted-foreground hover:text-foreground"
           )}
@@ -89,6 +95,21 @@ export function PatternsSidebar({ patterns }: { patterns: PatternMeta[] }) {
               </ul>
             </div>
           ))}
+
+          <div>
+            <Link
+              href="/patterns?category=mastra"
+              className={cn(
+                "flex items-center gap-2.5 px-3 py-2 rounded-md text-[13px] font-medium transition-colors",
+                mastraFilter || onMastraPattern
+                  ? "text-foreground bg-secondary"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <Bot className="h-4 w-4" />
+              Mastra
+            </Link>
+          </div>
         </div>
       </nav>
     </aside>

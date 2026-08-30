@@ -75,6 +75,7 @@ All pattern file content lives inside template literals in `lib/patterns.ts`. Wh
 - The `tool()` helper uses `inputSchema` (not `parameters`)
 - Use `toUIMessageStreamResponse()` for routes consumed by `useChat`
 - For agents, prefer `ToolLoopAgent` over legacy Experimental_Agent patterns
+- Deferred: `multi-step-agent` still uses `streamText` + `stopWhen`. Port that lab to `ToolLoopAgent` in a later pass — do not mix that rewrite into unrelated catalog or syntax work.
 
 ### Provider Agnostic (AI Gateway)
 - Never hardcode a specific AI provider SDK in lesson or pattern code

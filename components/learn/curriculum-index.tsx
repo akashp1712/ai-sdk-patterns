@@ -7,6 +7,7 @@ import {
   getTopicPath,
   upcomingTracks,
 } from "@/lib/learning-navigation";
+import { COURSE_TITLE } from "@/lib/site";
 
 export function CurriculumIndex() {
   const tracks = getAllTracks();
@@ -20,12 +21,11 @@ export function CurriculumIndex() {
       <header className="mb-12 sm:mb-14 pb-10 sm:pb-12 border-b border-border/40">
         <p className="text-[14px] text-muted-foreground mb-4">Personal course notes, in public</p>
         <h1 className="text-[1.75rem] sm:text-[2rem] lg:text-[2.125rem] font-semibold tracking-tight leading-[1.25]">
-          AI from first principles
+          {COURSE_TITLE}
         </h1>
         <p className="mt-5 text-[16px] sm:text-[17.5px] leading-[1.75] sm:leading-[1.8] text-muted-foreground max-w-[42rem]">
-          A TypeScript field manual for the Vercel AI SDK — what a language model is, how you call
-          one from Next.js, and how the agent loop works when your code runs in the middle. Every
-          term is defined on first use.
+          What a language model is, how you call one from Next.js, and how the agent loop works
+          when your code runs in the middle. TypeScript, AI SDK v6 — every term defined on first use.
         </p>
         <p className="mt-5 text-[14px] text-muted-foreground/75">
           {topics} chapters · ~{minutes} min · AI SDK v6
