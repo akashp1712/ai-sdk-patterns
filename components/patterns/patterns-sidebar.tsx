@@ -70,6 +70,7 @@ export function PatternsSidebar({ patterns }: { patterns: PatternMeta[] }) {
                     <li key={pattern.id}>
                       <Link
                         href={href}
+                        prefetch={false}
                         className={cn(
                           "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[13px] transition-colors",
                           isActive
