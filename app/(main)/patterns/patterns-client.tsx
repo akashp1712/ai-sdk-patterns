@@ -116,6 +116,7 @@ export function PatternsClient({ patterns }: { patterns: PatternMeta[] }) {
               <Link
                 key={pattern.id}
                 href={`/patterns/${pattern.id}`}
+                prefetch={false}
                 className="group rounded-xl border border-border bg-card overflow-hidden transition-all duration-200 hover:border-border hover:shadow-md hover:shadow-black/5 dark:hover:shadow-black/20"
               >
                 {illustration && (
