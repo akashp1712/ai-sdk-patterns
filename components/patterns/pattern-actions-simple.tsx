@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Copy, Download, Check } from "lucide-react";
-import { hasStandaloneApp } from "@/lib/lab-guides";
 import { downloadFiles } from "@/lib/download";
 import type { PatternMeta } from "@/lib/patterns";
 
@@ -48,94 +47,6 @@ ${pattern.files.map((f) => `### ${f.path}\n\`\`\`\n${f.content}\n\`\`\``).join("
 `;
 }
 
-function generateReadme(pattern: PatternMeta): string {
-  const deps = [
-    "ai",
-    "@ai-sdk/anthropic",
-    "@ai-sdk/openai",
-    "@ai-sdk/google",
-  ];
-  if (pattern.tags.includes("zod") || pattern.files.some((f) => f.content.includes("from \"zod\""))) {
-    deps.push("zod");
-  }
-  if (pattern.files.some((f) => f.content.includes("clsx") || f.content.includes("cn("))) {
-    deps.push("clsx", "tailwind-merge");
-  }
-
-  return `# ${pattern.title}
-
-${pattern.description}
-
-## Setup
-
-1. Install dependencies:
-
-\`\`\`bash
-pnpm add ${deps.join(" ")}
-\`\`\`
-
-2. Copy the files into your Next.js project:
-${pattern.files.map((f) => `   - \`${f.path}\``).join("\n")}
-   - \`lib/model.ts\` (provider-agnostic model helper)
-
-3. Add your API key to \`.env.local\`:
-
-\`\`\`
-ANTHROPIC_API_KEY=sk-ant-...
-# Or use another provider:
-# OPENAI_API_KEY=sk-...
-# GOOGLE_GENERATIVE_AI_API_KEY=...
-\`\`\`
-
-4. Run your app:
-
-\`\`\`bash
-pnpm dev
-\`\`\`
-
-## Alternative: Install via registry
-
-\`\`\`bash
-npx shadcn add ${process.env.NEXT_PUBLIC_SITE_URL || "https://ai-sdk-patterns.vercel.app"}/r/${pattern.id}
-\`\`\`
-
----
-Category: ${pattern.category} | Difficulty: ${pattern.difficulty}
-Tags: ${pattern.tags.join(", ")}
-`;
-}
-
-const MODEL_TS = `import { anthropic } from "@ai-sdk/anthropic";
-import { openai } from "@ai-sdk/openai";
-import { google } from "@ai-sdk/google";
-import type { LanguageModel } from "ai";
-
-export function getModel(id?: string): LanguageModel {
-  const modelId = id || process.env.DEFAULT_MODEL || "anthropic:claude-sonnet-4-5";
-  const [provider, ...rest] = modelId.split(":");
-  const model = rest.join(":");
-
-  switch (provider) {
-    case "anthropic":
-      return anthropic(model) as unknown as LanguageModel;
-    case "openai":
-      return openai(model) as unknown as LanguageModel;
-    case "google":
-      return google(model) as unknown as LanguageModel;
-    default:
-      return anthropic(model) as unknown as LanguageModel;
-  }
-}
-`;
-
-const UTILS_TS = `import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
-
-export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
-}
-`;
-
 interface PatternActionsSimpleProps {
   pattern: PatternMeta;
 }
@@ -174,9 +85,8 @@ export function PatternActionsSimple({ pattern }: PatternActionsSimpleProps) {
     setDownloading(true);
     setFailure("");
     try {
-      const files = hasStandaloneApp(pattern.id)
-        ? (await import("@/lib/compose")).projectFiles([pattern])
-        : snippetFiles(pattern);
+      const { projectFiles } = await import("@/lib/compose");
+      const files = projectFiles([pattern]);
       await downloadFiles(files, `ai-sdk-${pattern.id}.zip`);
     } catch {
       setFailure("Could not prepare the ZIP. Please try again.");
@@ -208,17 +118,4 @@ export function PatternActionsSimple({ pattern }: PatternActionsSimpleProps) {
       {failure && <p role="alert" className="text-sm">{failure}</p>}
     </div>
   );
-}
-
-function snippetFiles(pattern: PatternMeta) {
-  const files = [
-    ...pattern.files.filter((file) => file.path !== "lib/model.ts"),
-    { path: "lib/model.ts", content: MODEL_TS },
-    { path: "README.md", content: generateReadme(pattern) },
-    { path: ".env.local", content: "# Add your API key for your preferred provider\nANTHROPIC_API_KEY=\n# OPENAI_API_KEY=\n# GOOGLE_GENERATIVE_AI_API_KEY=\n" },
-  ];
-  if (pattern.files.some((f) => f.content.includes("cn(") || f.content.includes("clsx"))) {
-    files.push({ path: "lib/utils.ts", content: UTILS_TS });
-  }
-  return files;
 }

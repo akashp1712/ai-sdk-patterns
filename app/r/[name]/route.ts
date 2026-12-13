@@ -1,29 +1,11 @@
 import { NextResponse } from "next/server";
-import { hasStandaloneApp } from "@/lib/lab-guides";
+import { patternDependencies } from "@/lib/pattern-dependencies";
 import { patterns, type PatternMeta } from "@/lib/patterns";
 
 function buildDependencies(pattern: PatternMeta): string[] {
-  if (hasStandaloneApp(pattern.id)) return ["ai@^6", "@ai-sdk/react@^3", "zod@^4"];
-
-  const deps = [
-    "ai",
-    "@ai-sdk/anthropic",
-    "@ai-sdk/openai",
-    "@ai-sdk/google",
-    "@ai-sdk/react",
-  ];
-
-  const allContent = pattern.files.map((f) => f.content).join("\n");
-
-  if (allContent.includes('from "zod"')) deps.push("zod");
-  if (allContent.includes('from "lucide-react"')) deps.push("lucide-react");
-  if (allContent.includes('from "better-sqlite3"')) deps.push("better-sqlite3");
-  if (allContent.includes("@ai-sdk/mcp")) deps.push("@ai-sdk/mcp");
-  if (allContent.includes("@modelcontextprotocol/sdk")) {
-    deps.push("@modelcontextprotocol/sdk");
-  }
-
-  return deps;
+  const { dependencies, devDependencies } = patternDependencies([pattern]);
+  return Object.entries({ ...dependencies, ...devDependencies })
+    .map(([name, version]) => `${name}@${version}`);
 }
 
 // shadcn registry-compatible JSON endpoint

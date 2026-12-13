@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight, Download, Lightbulb } from "lucide-react";
+import { isMastraPattern } from "@/lib/catalog";
 import { patterns, getPattern } from "@/lib/patterns";
 import { getPatternUseCases } from "@/lib/pattern-use-cases";
 import { isGuidedLab, labGuides } from "@/lib/lab-guides";
@@ -8,6 +9,14 @@ import { PatternDetail } from "./pattern-detail";
 import { PatternActionsSimple } from "@/components/patterns/pattern-actions-simple";
 import { PackageManagerTabs } from "./package-manager-tabs";
 import { LessonBreadcrumb } from "@/components/learn/lesson-breadcrumb";
+
+const installNotes: Record<string, string> = {
+  "durable-chat-agent": "The ZIP includes Workflow configuration. For a CLI install, wrap your Next.js config with withWorkflow from workflow/next.",
+  "mcp-client": "Start the local demo server in a second terminal with pnpm mcp in the ZIP or pnpm exec tsx mcp-server.ts after a CLI install.",
+  "text-to-sql": "Use Node.js 22.13+ or 24 for built-in SQLite. Keep the demo on the in-memory sample data.",
+  "image-generation": "Set IMAGE_MODEL to an image-capable Gateway model ID in .env.local.",
+  "web-search": "Search results are simulated unless you set TAVILY_API_KEY locally.",
+};
 
 export function generateStaticParams() {
   return patterns.map((p) => ({ slug: p.id }));
@@ -55,6 +64,9 @@ export default async function PatternPage({
 
   if (!pattern) notFound();
 
+  const installNote = isMastraPattern(pattern)
+    ? "This server-side example includes setup instructions in the ZIP. Start with the README and the modules under src/mastra."
+    : installNotes[slug];
   const guide = isGuidedLab(slug) ? labGuides[slug] : null;
   const relatedPatterns = pattern.relatedPatterns
     .map((id) => getPattern(id))
@@ -136,6 +148,9 @@ export default async function PatternPage({
             <Download className="h-5 w-5" />
             Install this lab
           </h2>
+          {installNote && (
+            <p className="mb-4 text-sm leading-6 text-muted-foreground">{installNote}</p>
+          )}
           <div className="border border-border rounded-lg p-6 space-y-6">
             <div>
               <h3 className="text-base font-medium mb-4">Option 1: shadcn CLI</h3>
