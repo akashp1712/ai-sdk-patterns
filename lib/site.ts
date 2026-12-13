@@ -18,5 +18,5 @@ export const COURSE_DESCRIPTION =
   "A free TypeScript course on the Vercel AI SDK v6 — what a language model is, how you call one from Next.js, and how the agent loop works when your code runs in the middle.";
 
 /** ISO date for Course / LearningResource freshness. Bump when curriculum ships. */
-export const COURSE_UPDATED = "2026-08-29";
+export const COURSE_UPDATED = "2026-12-13";
 export const COURSE_PUBLISHED = "2026-03-01";

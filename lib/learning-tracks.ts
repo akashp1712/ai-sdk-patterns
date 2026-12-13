@@ -266,7 +266,7 @@ export const learningTracks: LearningTrack[] = [
             badges: ["theory", "lab"],
             resourceCount: 2,
             estimatedMinutes: 16,
-            relatedPatternIds: ["tool-calling"],
+            relatedPatternIds: ["tool-calling", "generative-ui"],
             sections: [
               {
                 id: "hook",
@@ -328,7 +328,8 @@ export const learningTracks: LearningTrack[] = [
                 paragraphs: [
                   "A long description costs tokens on every step — the tool list is part of the prompt. Be specific, not encyclopedic.",
                   "Overlapping tools (“search” and “lookup” and “find”) make the model dither. Prefer fewer, sharper tools over a kitchen sink.",
-                  "If a tool keeps being called with garbage, log the raw arguments. Then fix the schema, not the system prompt first.",
+                  "For repeated validation failures, inspect redacted field names and error types. Never log raw arguments that may contain private data.",
+                  "In the Generative UI lab, a weather tool returns validated fields to a React card. The schema checks that temperature is a number. It cannot tell you whether that temperature is real.",
                 ],
               },
             ],

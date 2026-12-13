@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useCallback } from "react";
 import Link from "next/link";
+import { downloadFiles } from "@/lib/download";
 import { composePatterns } from "@/lib/compose";
 import { getPatternIllustration } from "@/components/patterns/pattern-illustrations";
 import { cn } from "@/lib/utils";
@@ -173,34 +174,22 @@ ${composedFiles.map((f) => `### ${f.path}\n\`\`\`\n${f.content}\n\`\`\``).join("
     setTimeout(() => setPromptCopied(false), 2000);
   }
 
+  const [downloadError, setDownloadError] = useState(false);
+
   async function handleDownload() {
-    if (composedFiles.length === 0) return;
+    if (!composedFiles.length || downloading) return;
     setDownloading(true);
-
-    const [JSZipModule] = await Promise.all([
-      import("jszip"),
-      new Promise((r) => setTimeout(r, 1500)), // min 1.5s visual feedback
-    ]);
-    const JSZip = JSZipModule.default;
-    const zip = new JSZip();
-
-    for (const file of composedFiles) {
-      zip.file(file.path, file.content);
-    }
-
-    const blob = await zip.generateAsync({ type: "blob" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-
-    const name =
-      selected.size === 1
+    setDownloadError(false);
+    try {
+      const name = selected.size === 1
         ? `ai-sdk-${Array.from(selected)[0]}`
         : `ai-sdk-composed-${selected.size}-patterns`;
-    a.download = `${name}.zip`;
-    a.click();
-    URL.revokeObjectURL(url);
-    setDownloading(false);
+      await downloadFiles(composedFiles, `${name}.zip`);
+    } catch {
+      setDownloadError(true);
+    } finally {
+      setDownloading(false);
+    }
   }
 
   const selectedPatterns = patterns.filter((p) => selected.has(p.id));
@@ -336,6 +325,8 @@ ${composedFiles.map((f) => `### ${f.path}\n\`\`\`\n${f.content}\n\`\`\``).join("
                         >
                           {/* Illustration — clickable to toggle */}
                           <button
+                            aria-label={`Toggle ${pattern.title}`}
+                            aria-pressed={isSelected}
                             onClick={() => toggle(pattern.id)}
                             className={cn(
                               "w-full h-32 flex items-center justify-center border-b overflow-hidden transition-colors cursor-pointer",
@@ -351,6 +342,7 @@ ${composedFiles.map((f) => `### ${f.path}\n\`\`\`\n${f.content}\n\`\`\``).join("
 
                           {/* Content */}
                           <button
+                            aria-pressed={isSelected}
                             onClick={() => toggle(pattern.id)}
                             className="w-full text-left p-3 cursor-pointer"
                           >
@@ -614,6 +606,7 @@ ${composedFiles.map((f) => `### ${f.path}\n\`\`\`\n${f.content}\n\`\`\``).join("
             </div>
           </div>
 
+          {downloadError && <p role="alert">Could not prepare ZIP. Please retry.</p>}
           {selected.size === 0 && (
             <p className="text-xs text-center text-muted-foreground/40 mt-3">
               1 pattern = standalone download · multiple = composed app

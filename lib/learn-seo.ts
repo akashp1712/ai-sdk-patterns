@@ -1,3 +1,4 @@
+import { getPattern } from "./patterns";
 import type { DayMeta, LearningTrack, TopicMeta } from "./learning-types";
 import {
   flattenCurriculum,
@@ -109,6 +110,15 @@ export function topicToMarkdown(
         }
       }
     }
+  }
+
+  if (topic.relatedPatternIds.length) {
+    lines.push("## Related patterns", "");
+    for (const id of topic.relatedPatternIds) {
+      const pattern = getPattern(id);
+      if (pattern) lines.push(`- [${pattern.title}](${SITE_URL}/patterns/${id})`);
+    }
+    lines.push("");
   }
 
   const faqs = getTopicFaqs(topic);

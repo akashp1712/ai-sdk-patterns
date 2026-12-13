@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { SITE_URL } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 interface PackageManagerTabsProps {
@@ -10,12 +11,12 @@ interface PackageManagerTabsProps {
 export function PackageManagerTabs({ patternId }: PackageManagerTabsProps) {
   const [activeTab, setActiveTab] = useState("pnpm");
   
-  // MagicUI exact commands for each package manager
+  const [feedback, setFeedback] = useState("");
   const commands = {
-    pnpm: `pnpm dlx shadcn@latest add ${process.env.NEXT_PUBLIC_SITE_URL || "https://ai-sdk-patterns.vercel.app"}/r/${patternId}`,
-    npm: `npx shadcn@latest add ${process.env.NEXT_PUBLIC_SITE_URL || "https://ai-sdk-patterns.vercel.app"}/r/${patternId}`,
-    yarn: `yarn shadcn@latest add ${process.env.NEXT_PUBLIC_SITE_URL || "https://ai-sdk-patterns.vercel.app"}/r/${patternId}`,
-    bun: `bunx --bun shadcn@latest add ${process.env.NEXT_PUBLIC_SITE_URL || "https://ai-sdk-patterns.vercel.app"}/r/${patternId}`
+    pnpm: `pnpm dlx shadcn@latest add ${SITE_URL}/r/${patternId}`,
+    npm: `npx shadcn@latest add ${SITE_URL}/r/${patternId}`,
+    yarn: `yarn dlx shadcn@latest add ${SITE_URL}/r/${patternId}`,
+    bun: `bunx --bun shadcn@latest add ${SITE_URL}/r/${patternId}`
   };
 
   const packageManagers = [
@@ -31,7 +32,8 @@ export function PackageManagerTabs({ patternId }: PackageManagerTabsProps) {
         {packageManagers.map((pm) => (
           <button
             key={pm.id}
-            onClick={() => setActiveTab(pm.id)}
+            aria-pressed={activeTab === pm.id}
+            onClick={() => { setActiveTab(pm.id); setFeedback(""); }}
             className={cn(
               "px-3 py-1.5 rounded-md text-sm font-medium transition-all",
               activeTab === pm.id
@@ -51,7 +53,14 @@ export function PackageManagerTabs({ patternId }: PackageManagerTabsProps) {
           {commands[activeTab as keyof typeof commands]}
         </span>
         <button
-          onClick={() => navigator.clipboard.writeText(commands[activeTab as keyof typeof commands])}
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(commands[activeTab as keyof typeof commands]);
+              setFeedback("Command copied");
+            } catch {
+              setFeedback("Select and copy the command manually.");
+            }
+          }}
           className="shrink-0 rounded border border-border/60 bg-background hover:bg-muted/80 p-2 text-muted-foreground hover:text-foreground transition-all duration-200 ml-2"
           title="Copy command"
         >
@@ -60,6 +69,7 @@ export function PackageManagerTabs({ patternId }: PackageManagerTabsProps) {
           </svg>
         </button>
       </div>
+      <p role="status" className="text-xs text-muted-foreground empty:hidden">{feedback}</p>
     </div>
   );
 }

@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { Copy, Download, Check } from "lucide-react";
+import { hasStandaloneApp } from "@/lib/lab-guides";
+import { downloadFiles } from "@/lib/download";
 import type { PatternMeta } from "@/lib/patterns";
 
 function ClaudeIcon({ className }: { className?: string }) {
@@ -142,13 +144,17 @@ export function PatternActionsSimple({ pattern }: PatternActionsSimpleProps) {
   const [copied, setCopied] = useState(false);
   const [promptCopied, setPromptCopied] = useState(false);
   const [downloading, setDownloading] = useState(false);
-  const [cliCopied, setCliCopied] = useState(false);
+  const [failure, setFailure] = useState("");
 
-  async function copyCliCommand() {
-    const cliCommand = `npx shadcn add ${process.env.NEXT_PUBLIC_SITE_URL || "https://ai-sdk-patterns.vercel.app"}/r/${pattern.id}`;
-    await navigator.clipboard.writeText(cliCommand);
-    setCliCopied(true);
-    setTimeout(() => setCliCopied(false), 2000);
+  async function copy(text: string, update: (copied: boolean) => void) {
+    setFailure("");
+    try {
+      await navigator.clipboard.writeText(text);
+      update(true);
+      setTimeout(() => update(false), 2000);
+    } catch {
+      setFailure("Clipboard unavailable. Check browser permissions and try again.");
+    }
   }
 
   async function copyFiles() {
@@ -156,71 +162,37 @@ export function PatternActionsSimple({ pattern }: PatternActionsSimpleProps) {
       .map((f) => `// ${f.path}\n${f.content}`)
       .join("\n\n// ---\n\n");
 
-    await navigator.clipboard.writeText(allCode);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    await copy(allCode, setCopied);
   }
 
   async function copyPrompt() {
-    const prompt = generatePrompt(pattern);
-    await navigator.clipboard.writeText(prompt);
-    setPromptCopied(true);
-    setTimeout(() => setPromptCopied(false), 2000);
+    await copy(generatePrompt(pattern), setPromptCopied);
   }
 
   async function downloadZip() {
     if (downloading) return;
     setDownloading(true);
-
-    const [JSZipModule] = await Promise.all([
-      import("jszip"),
-      new Promise((r) => setTimeout(r, 1500)), // min 1.5s visual feedback
-    ]);
-    const JSZip = JSZipModule.default;
-    const zip = new JSZip();
-
-    // Pattern source files
-    for (const file of pattern.files) {
-      zip.file(file.path, file.content);
+    setFailure("");
+    try {
+      const files = hasStandaloneApp(pattern.id)
+        ? (await import("@/lib/compose")).projectFiles([pattern])
+        : snippetFiles(pattern);
+      await downloadFiles(files, `ai-sdk-${pattern.id}.zip`);
+    } catch {
+      setFailure("Could not prepare the ZIP. Please try again.");
+    } finally {
+      setDownloading(false);
     }
-
-    // Shared helpers
-    zip.file("lib/model.ts", MODEL_TS);
-
-    const usesUi = pattern.files.some(
-      (f) => f.content.includes("cn(") || f.content.includes("clsx")
-    );
-    if (usesUi) {
-      zip.file("lib/utils.ts", UTILS_TS);
-    }
-
-    // README with setup instructions
-    zip.file("README.md", generateReadme(pattern));
-
-    // .env template
-    zip.file(
-      ".env.local",
-      `# Add your API key for your preferred provider\nANTHROPIC_API_KEY=\n# OPENAI_API_KEY=\n# GOOGLE_GENERATIVE_AI_API_KEY=\n`
-    );
-
-    const blob = await zip.generateAsync({ type: "blob" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `ai-sdk-${pattern.id}.zip`;
-    a.click();
-    URL.revokeObjectURL(url);
-    setDownloading(false);
   }
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <button onClick={copyFiles} className={btnBase}>
+      <button aria-label="Copy pattern code" onClick={copyFiles} className={btnBase}>
         {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
         <span className="hidden sm:inline">{copied ? "Copied" : "Copy"}</span>
       </button>
 
-      <button onClick={copyPrompt} className={btnBase} title="Copy prompt for Claude, Cursor, Windsurf, etc.">
+      <button aria-label="Copy integration prompt" onClick={copyPrompt} className={btnBase} title="Copy prompt for Claude, Cursor, Windsurf, etc.">
         {promptCopied ? (
           <Check className="h-4 w-4" />
         ) : (
@@ -229,10 +201,24 @@ export function PatternActionsSimple({ pattern }: PatternActionsSimpleProps) {
         <span className="hidden sm:inline">{promptCopied ? "Copied" : "Prompt"}</span>
       </button>
 
-      <button onClick={downloadZip} className={btnBase} disabled={downloading}>
+      <button aria-label="Download pattern ZIP" onClick={downloadZip} className={btnBase} disabled={downloading}>
         {downloading ? <DownloadSpinner /> : <Download className="h-4 w-4" />}
         <span className="hidden sm:inline">{downloading ? "Preparing…" : "Download"}</span>
       </button>
+      {failure && <p role="alert" className="text-sm">{failure}</p>}
     </div>
   );
+}
+
+function snippetFiles(pattern: PatternMeta) {
+  const files = [
+    ...pattern.files.filter((file) => file.path !== "lib/model.ts"),
+    { path: "lib/model.ts", content: MODEL_TS },
+    { path: "README.md", content: generateReadme(pattern) },
+    { path: ".env.local", content: "# Add your API key for your preferred provider\nANTHROPIC_API_KEY=\n# OPENAI_API_KEY=\n# GOOGLE_GENERATIVE_AI_API_KEY=\n" },
+  ];
+  if (pattern.files.some((f) => f.content.includes("cn(") || f.content.includes("clsx"))) {
+    files.push({ path: "lib/utils.ts", content: UTILS_TS });
+  }
+  return files;
 }
