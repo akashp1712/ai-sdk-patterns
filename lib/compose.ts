@@ -1,3 +1,5 @@
+import { patternDependencies } from "./pattern-dependencies";
+import { isMastraPattern } from "./catalog";
 import { gatewayFile, patterns, type PatternMeta } from "./patterns";
 
 interface ComposedFile {
@@ -18,6 +20,9 @@ export function projectFiles(selected: PatternMeta[]): ComposedFile[] {
   const standalone = selected.length === 1;
 
   const files: ComposedFile[] = [];
+  const mastra = standalone && isMastraPattern(selected[0]);
+  const app = mastra ? "src/app" : "app";
+  const hasWorkflow = selected.some((pattern) => pattern.id === "durable-chat-agent");
 
   // 1. package.json — merged deps
   files.push({
@@ -33,21 +38,21 @@ export function projectFiles(selected: PatternMeta[]): ComposedFile[] {
 
   // 3. Root layout
   files.push({
-    path: "app/layout.tsx",
+    path: `${app}/layout.tsx`,
     content: generateLayout(selected),
   });
 
   // Standalone downloads keep the original page and endpoint paths.
   if (!standalone || !selected[0].files.some((f) => f.path === "app/page.tsx")) {
     files.push({
-      path: "app/page.tsx",
-      content: generateHomePage(selected),
+      path: `${app}/page.tsx`,
+      content: mastra ? generateModulePage(selected[0]) : generateHomePage(selected),
     });
   }
 
   // 5. globals.css
   files.push({
-    path: "app/globals.css",
+    path: `${app}/globals.css`,
     content: `@import "tailwindcss";
 
 :root {
@@ -90,14 +95,14 @@ body {
         remappedPath = `app/api/${slug}/${apiSubPath}`;
       } else if (file.path.startsWith("app/")) {
         remappedPath = `app/${slug}/${file.path.replace("app/", "")}`;
-      } else if (file.path.startsWith("lib/")) {
+      } else if (file.path.startsWith("lib/") || file.path === "mcp-server.ts") {
         remappedPath = file.path;
       } else {
         remappedPath = `${slug}/${file.path}`;
       }
 
       // Fix API route references in page files so they point to the namespaced paths
-      let content = file.content;
+      let content = file.content.replaceAll("@/app/workflows/", `@/app/${slug}/workflows/`);
       if (file.path === "app/page.tsx") {
         // Find all /api/* references and namespace them under the pattern slug
         // Handles both `api: "/api/..."` (useChat transport) and `fetch("/api/..."` patterns
@@ -125,14 +130,11 @@ AI_GATEWAY_API_KEY=
 # Model id — provider/model (legacy provider:model also works in getModel())
 DEFAULT_MODEL=anthropic/claude-sonnet-4-5
 
-# Or direct provider keys (if not using Gateway)
-# ANTHROPIC_API_KEY=sk-ant-...
-# OPENAI_API_KEY=sk-...
-# GOOGLE_GENERATIVE_AI_API_KEY=...
-${selected.some((p) => p.id === "web-search") ? "\n# For web search pattern\n# TAVILY_API_KEY=tvly-...\n" : ""}`,
+${setupNotes(selected).join("\n")}
+`,
   });
 
-  files.push({ path: ".gitignore", content: ".env*\n.next/\nnode_modules/\n" });
+  files.push({ path: ".gitignore", content: ".env*\n.next/\nnode_modules/\n*.db*\n.workflow/\n" });
 
   // 8. README
   files.push({
@@ -185,7 +187,12 @@ export default config;
   // 11. next.config.ts
   files.push({
     path: "next.config.ts",
-    content: `import type { NextConfig } from "next";
+    content: hasWorkflow
+      ? `import { withWorkflow } from "workflow/next";
+
+export default withWorkflow({});
+`
+      : `import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {};
 
@@ -197,32 +204,7 @@ export default nextConfig;
 }
 
 function generatePackageJson(selected: PatternMeta[]): string {
-  const deps: Record<string, string> = {
-    ai: "^6.0.0",
-    "@ai-sdk/anthropic": "^3.0.0",
-    "@ai-sdk/openai": "^2.0.0",
-    "@ai-sdk/google": "^1.0.0",
-    "@ai-sdk/react": "^3.0.0",
-    next: "^16.0.0",
-    react: "^19.0.0",
-    "react-dom": "^19.0.0",
-    zod: "^4.0.0",
-  };
-
-  // Add pattern-specific deps by scanning file content for known imports
-  const allContent = selected.flatMap((p) => p.files.map((f) => f.content)).join("\n");
-  const optionalDeps: Record<string, string> = {
-    "lucide-react": "^0.562.0",
-    "better-sqlite3": "^11.0.0",
-    "@ai-sdk/mcp": "^2.0.0",
-    "@modelcontextprotocol/sdk": "^1.0.0",
-    "@mastra/core": "^1.27.0",
-  };
-  for (const [pkg, version] of Object.entries(optionalDeps)) {
-    if (allContent.includes(`from "${pkg}"`)) {
-      deps[pkg] = version;
-    }
-  }
+  const { dependencies, devDependencies } = patternDependencies(selected);
 
   const name = selected.length === 1
     ? `ai-sdk-${selected[0].id}`
@@ -237,11 +219,20 @@ function generatePackageJson(selected: PatternMeta[]): string {
         dev: "next dev",
         build: "next build",
         start: "next start",
+        check: "tsc --noEmit",
+        ...(dependencies["@ai-sdk/mcp"] ? { mcp: "node --import tsx mcp-server.ts" } : {}),
       },
-      dependencies: deps,
+      dependencies: {
+        next: "^16.1.6",
+        react: "^19.2.0",
+        "react-dom": "^19.2.0",
+        ...dependencies,
+      },
       devDependencies: {
+        ...devDependencies,
         typescript: "^5.0.0",
         "@types/react": "^19.0.0",
+        "@types/react-dom": "^19.0.0",
         "@types/node": "^22.0.0",
         tailwindcss: "^4.0.0",
         "@tailwindcss/postcss": "^4.0.0",
@@ -317,6 +308,32 @@ ${links}
 }`;
 }
 
+function generateModulePage(pattern: PatternMeta) {
+  const modules = pattern.files.map(({ path }) => path);
+  return `export default function Page() {
+  return (
+    <main className="mx-auto max-w-2xl space-y-4 p-8">
+      <h1 className="text-2xl font-semibold">${pattern.title}</h1>
+      <p>${pattern.description}</p>
+      <p>This is a server-side example. Start with the source files below and the instructions in README.md.</p>
+      <ul>{${JSON.stringify(modules)}.map((path) => <li key={path}><code>{path}</code></li>)}</ul>
+    </main>
+  );
+}`;
+}
+
+function setupNotes(patterns: PatternMeta[]) {
+  const ids = new Set(patterns.map((pattern) => pattern.id));
+  const notes: string[] = [];
+  if (ids.has("image-generation")) notes.push("# Required for image generation", "IMAGE_MODEL=");
+  if (ids.has("mastra-rag")) notes.push("# Gateway embedding model ID", "EMBEDDING_MODEL=");
+  if (ids.has("mastra-memory")) notes.push("# Optional semantic recall", "EMBEDDING_MODEL=");
+  if (ids.has("mastra-workflow")) notes.push("# Trusted article origin, e.g. https://example.org", "ARTICLE_ORIGIN=");
+  if (ids.has("mcp-client")) notes.push("MCP_SERVER_URL=http://127.0.0.1:3001/mcp");
+  if (ids.has("web-search") || ids.has("mastra-tool") || ids.has("mastra-multi-agent")) notes.push("TAVILY_API_KEY=");
+  return notes;
+}
+
 function generateReadme(selected: PatternMeta[]): string {
   const patternList = selected
     .map((p) => `- **${p.title}** — ${p.description}`)
@@ -348,17 +365,33 @@ ${patternList}
 
 4. Open [http://localhost:3000](http://localhost:3000)
 
-## Provider Support
+## Using these files
 
-This app is provider-agnostic. Set \`DEFAULT_MODEL\` in \`.env.local\`:
+${selected.map(({ id, files }) => {
+    const routes = files.filter((f) => f.path.endsWith("/route.ts"))
+      .map((f) => f.path.replace(/^(src\/)?app/, "").replace(/\/route.ts$/, ""));
+    const hints: Record<string, string> = {
+      "mcp-client": "Run pnpm mcp in a second terminal. Use only a trusted server.",
+      "durable-chat-agent": "The included Next config enables Workflow. Reloading clears the chat view. Workflow steps can retry.",
+      "image-generation": "Set IMAGE_MODEL to an image-capable Gateway model ID.",
+      "text-to-sql": "Uses node:sqlite on Node.js 22.13+ or 24. Query only the sample database. The row cap does not limit query time.",
+      "web-search": "Without TAVILY_API_KEY the lab returns sample results.",
+      "mastra-agent-basic": 'POST {"message":"Hello"} to /api/chat.',
+      "mastra-human-in-loop": 'POST {"request":"Review draft"} to /api/workflow. POST {"runId":"…","resumeData":{"approved":false}} to resume.',
+      "mastra-memory": 'POST {"threadId":"demo","message":"Hello"} to /api/chat. EMBEDDING_MODEL enables semantic recall.',
+      "mastra-structured-output": 'POST {"text":"My name is Lee"} to /api/extract.',
+      "mastra-workflow": "Set ARTICLE_ORIGIN. Import mastra from src/mastra and call getWorkflow('contentPipeline').createRun() before starting a run with inputData.url.",
+      "mastra-rag": "Set EMBEDDING_MODEL. Import ragAgent and index a sample document before asking a question in the same process.",
+      "mastra-observational-memory": "Import observationalAgent and pass memory.thread and memory.resource to generate. Observation uses extra model calls.",
+      "mastra-multi-agent": "Set TAVILY_API_KEY for research. Import supervisor and call generate with a task.",
+      "mastra-agent-guardrails": "Import guardedAgent and call generate with sample text. The example rules provide partial coverage.",
+      "mastra-tool": "Import the tool modules from src/mastra/tools. The search tool requires TAVILY_API_KEY.",
+    };
+    const path = selected.length > 1 ? "/" + id : routes.join(", ");
+    return "- " + id + " (" + (path || "server module") + ") " + (hints[id] ?? "");
+  }).join("\n")}
 
-- \`anthropic:claude-sonnet-4-5\` (default)
-- \`openai:gpt-4o\`
-- \`google:gemini-2.0-flash\`
-
-## Learn More
-
-- [AI SDK Documentation](https://ai-sdk.dev)
-- [AI SDK Patterns](${process.env.NEXT_PUBLIC_SITE_URL || "https://ai-sdk-patterns.dev"})
+Run \`pnpm check\` to type-check the project without making a model request.
+Use a supported Node.js 22.13+ or 24 runtime. Keep sample data local. Never commit secrets or database files.
 `;
 }

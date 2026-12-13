@@ -19,11 +19,6 @@ export const labGuides = {
   },
 };
 
-// Streaming Chat also ships the shared Gateway helper and a complete app.
-export function hasStandaloneApp(id: string) {
-  return id === "streaming-chat" || isGuidedLab(id);
-}
-
 export type GuidedLab = keyof typeof labGuides;
 export function isGuidedLab(id: string): id is GuidedLab {
   return Object.hasOwn(labGuides, id);

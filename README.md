@@ -2,7 +2,7 @@
 
 ![AI SDK Patterns](public/api-sdk-patterns.png)
 
-> 23+ open-source, composable AI SDK patterns. Install one or combine many into a full-stack Next.js app.
+> 16 composable AI SDK patterns and 10 standalone Mastra examples.
 
 **[ai-sdk-patterns.dev](https://ai-sdk-patterns.dev)**
 
@@ -12,64 +12,41 @@ A collection of AI SDK v6 learning examples — chat, agents, tool calling, RAG,
 
 1. **Browse** — Read the code, see static previews, understand the pattern
 2. **Install** — `npx shadcn add https://ai-sdk-patterns.dev/r/streaming-chat`
-3. **Download** — Get a source ZIP or a standalone Next.js lab where indicated
+3. **Download** — Get a standalone project with setup instructions and a type check
 4. **Compose** — Pick multiple patterns, generate one integrated app with shared routing and merged dependencies
 5. **Prompt** — Copy a ready-made prompt for Claude, Cursor, or Windsurf to integrate the pattern into your project
 
 ## Patterns
 
-### Core / SDK
-| Pattern | Difficulty | Description |
-|---|---|---|
-| Streaming Chat | Beginner | `streamText` + `useChat` for real-time token streaming |
-| Structured Output | Beginner | `generateText` + `Output.object` with Zod schemas |
-| Text Generation | Beginner | Basic `generateText` with form input |
-| Image Generation | Intermediate | `generateImage` with base64 rendering |
-| Streaming Object | Intermediate | `streamObject` with partial JSON streaming |
-| Generative UI | Intermediate | Render React components from AI tool calls |
-| JSON Renderer | Intermediate | Render AI-generated JSON as visual components |
-| Form Generator | Intermediate | AI generates dynamic forms from descriptions |
-| CSV Editor | Intermediate | AI-assisted tabular data editing |
+The [catalogue](https://ai-sdk-patterns.dev/patterns) includes these AI SDK examples.
 
-### Chat
-| Pattern | Difficulty | Description |
-|---|---|---|
-| Markdown Chat | Beginner | Rich markdown rendering in chat |
-| Reasoning Display | Intermediate | Show AI chain-of-thought/thinking |
-| Chat with Citations | Intermediate | Inline citations with source cards |
-| Code Artifact | Advanced | Chat-based code generation with syntax highlighting |
+| Area | Patterns |
+|---|---|
+| Chat | Streaming Chat, Multi-Modal Chat, Chat with Citations, Reasoning Display (method summary) |
+| Structured responses | Structured Output, Generative UI, Code Artifact, Image Generation |
+| Tool use | Tool Calling, Multi-Step Agent, Human-in-the-Loop, MCP Client Agent |
+| Data | RAG Pipeline, Web Search Agent, Text-to-SQL |
+| Workflows | Durable Multi-Turn Chat Agent |
 
-### Agents
-| Pattern | Difficulty | Description |
-|---|---|---|
-| Tool Calling | Intermediate | `tools` param + multi-step tool loop |
-| Multi-Step Agent | Advanced | `stopWhen: stepCountIs(n)` + automatic tool result forwarding |
-| Routing Agent | Intermediate | Route to specialized sub-agents based on input |
-| Orchestrator Agent | Advanced | Parent agent delegates to child agents |
-| Evaluator Optimizer | Advanced | Generate, evaluate, iterate loop |
-
-### Tools
-| Pattern | Difficulty | Description |
-|---|---|---|
-| Web Search | Intermediate | Third-party search APIs + source citations |
-| RAG Pipeline | Advanced | Rank sample documents by word overlap and supply context |
-
-### Workflows
-| Pattern | Difficulty | Description |
-|---|---|---|
-| Human-in-the-Loop | Intermediate | Pause execution, get user approval |
-| Sequential Workflow | Intermediate | Chain multiple AI calls in sequence |
-| Parallel Workflow | Advanced | Run multiple AI calls concurrently, merge results |
+Mastra downloads demonstrate agents, tools, workflows, memory, RAG, delegation,
+approval, observational memory, structured output and guardrails. Each ZIP
+contains server modules, a source guide and, where applicable, an API route.
+The included README explains how to run each example. Composer combines the
+AI SDK patterns only.
 
 ## Install a Pattern
 
-Each pattern is a shadcn-compatible registry item. Install into any existing Next.js project:
+Each pattern is a shadcn registry item. For a Next.js App Router project, review the target paths before installing. Examples can share page and route names.
 
 ```bash
 npx shadcn add https://ai-sdk-patterns.dev/r/streaming-chat
 ```
 
-This installs the pattern files + all required dependencies (`ai`, `@ai-sdk/react`, `zod`, etc.) automatically.
+The registry supplies the source files and package list. The standalone ZIP
+also includes project configuration. For a CLI install of Durable Chat,
+wrap the Next.js config with `withWorkflow` from `workflow/next`. For MCP,
+run `pnpm exec tsx mcp-server.ts` in a second terminal. Text-to-SQL uses
+`node:sqlite`. Use Node.js 22.13+ or 24 for the offline checks.
 
 ## Compose Multiple Patterns
 
@@ -116,18 +93,20 @@ pnpm build        # Production build
 pnpm lint         # Site, components, shared code, scripts and config
 pnpm exec tsc --noEmit
 pnpm test:hosted  # Disabled proxy and handlers with mock credentials
-pnpm test:labs    # Strict ZIP checks and mock model requests for the three guided labs and their composition
-pnpm validate     # Broader catalogue diagnostic, including known legacy failures
+pnpm test:labs    # Six standalone apps and the three guided labs together, using mock models
+pnpm validate     # All standalone ZIPs and two Composer configurations
 ```
 
-The ZIP checks use the generated tsconfig and only link packages declared
-in each archive to the versions installed from the repository lockfile.
-They do not cover fresh dependency resolution, real providers or every lab.
-The broader diagnostic checks individual templates and the original
-Streaming Chat + Structured Output + Tool Calling composition. Optional
-integration stubs in `scripts/pattern-type-stubs.d.ts` can mask incompatible
-Mastra, MCP and SQLite APIs. Legacy templates with old message fields or
-missing integrations still produce diagnostics and a nonzero exit.
+Both commands extract the generated archives, read each project's strict
+TypeScript config and link only the packages listed in its manifest to
+the checkout's locked dependencies. Validation checks the complete SDK
+composition and a smaller Streaming Chat, Structured Output and Tool Calling
+combination. It uses the actual MCP, Workflow and Mastra types.
+
+The runtime tests exercise the guided labs, the multi-step calculator, a
+simulated approval request and a query against sample SQLite data. These
+checks do not cover every combination, fresh dependency resolution or live
+provider responses.
 
 ## Tech Stack
 

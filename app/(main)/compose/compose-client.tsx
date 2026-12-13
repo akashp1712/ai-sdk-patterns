@@ -161,7 +161,7 @@ ${composedFiles.map((f) => `### ${f.path}\n\`\`\`\n${f.content}\n\`\`\``).join("
 
 ## Instructions
 - Set up this as a working Next.js project
-- Install all dependencies: ai, @ai-sdk/react, @ai-sdk/anthropic, @ai-sdk/openai, @ai-sdk/google, zod
+- Install dependencies from the generated package.json
 - The app uses Tailwind CSS v4 with @tailwindcss/postcss
 - Each pattern has its own route (e.g. /streaming-chat, /tool-calling)
 - The shared model helper at lib/model.ts supports multiple AI providers
