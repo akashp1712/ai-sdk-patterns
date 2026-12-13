@@ -348,7 +348,7 @@ function GenerativeUIInteractive() {
         ) : widgets.length > 0 ? (
           <div className="flex justify-start">
             <div className="max-w-[80%] space-y-2">
-              <div className="bg-muted rounded-lg px-4 py-2.5 text-sm">Here's the data you requested:</div>
+              <div className="bg-muted rounded-lg px-4 py-2.5 text-sm">Here&apos;s the data you requested:</div>
               {widgets.map((widget, i) => (
                 <div key={i} className="rounded-lg border border-border/60 bg-card p-4">
                   {widget.type === "weather" && (

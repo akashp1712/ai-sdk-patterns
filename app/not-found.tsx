@@ -25,7 +25,7 @@ export default function NotFound() {
           <div className="space-y-2">
             <h1 className="text-6xl font-bold tracking-tight text-foreground">404</h1>
             <p className="text-lg text-muted-foreground">
-              That pattern doesn't exist. Here are some popular ones you might like:
+              That pattern doesn&apos;t exist. Here are some popular ones you might like:
             </p>
           </div>
 

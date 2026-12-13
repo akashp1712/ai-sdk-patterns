@@ -154,7 +154,7 @@ export function HarnessClient() {
           multiple agents and adds what production apps need:
         </p>
         <ul className="text-[15px] leading-7 text-foreground/80 space-y-2 ml-5 list-disc">
-          <li><strong>Modes</strong> — switch between "plan," "build," "research" agents mid-conversation</li>
+          <li><strong>Modes</strong> — switch between &quot;plan,&quot; &quot;build,&quot; &quot;research&quot; agents mid-conversation</li>
           <li><strong>Shared state</strong> — validated with a schema, persisted across sessions</li>
           <li><strong>Thread management</strong> — create, switch, list conversation threads</li>
           <li><strong>Tool approvals</strong> — human-in-the-loop for dangerous operations</li>

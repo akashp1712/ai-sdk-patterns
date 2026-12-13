@@ -1,7 +1,11 @@
+import { rejectDisabledAI } from "@/lib/hosted-ai";
 import { streamText } from "ai";
 import { getModel } from "@/lib/model";
 
 export async function POST(req: Request) {
+  const disabled = rejectDisabledAI();
+  if (disabled) return disabled;
+
   // Guard: require API key to be configured server-side
   if (
     !process.env.ANTHROPIC_API_KEY &&

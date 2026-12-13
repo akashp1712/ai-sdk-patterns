@@ -145,3 +145,28 @@ MIT
 ## Author
 
 Built by [Akash Panchal](https://github.com/akashp1712)
+
+## Hosting and measurement
+
+Keep `ENABLE_AI_ROUTES` unset on the public site. Both the proxy and each
+hosted POST handler return 503 unless the value is exactly `true`. The flag is
+a deployment switch, not an access control. Before any public opt-in, require
+authentication, per-user quotas, request size and schema checks, model and
+token limits, timeouts, spending limits and redacted error monitoring. Confirm
+the credential guards match the chosen Gateway authentication method first.
+Downloaded apps run separately and do not inherit these guards.
+
+The catalogue uses the normal Next.js build so redirects, markdown rewrites,
+headers and disabled POST routes still work. Check the prerender manifest and
+the image URLs in the rendered metadata after changes. Next can add hashes.
+
+### What we can measure on Hobby
+
+[Vercel Web Analytics plan limits](https://vercel.com/docs/analytics/limits-and-pricing)
+exclude custom events on Hobby. Keep the existing pageviews for discovery.
+No action beacons, synthetic pageviews or clipboard logging. For a small
+usability study, ask volunteers to report the lab ID, action and outcome
+without sharing code, keys, prompts or personal details. Tally successful
+command, code and integration prompt copies separately from pattern and
+composition ZIP starts. Count a local run only when someone confirms it.
+A pageview alone establishes none of these outcomes.
