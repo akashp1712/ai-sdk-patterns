@@ -10,6 +10,7 @@
     "start": "next start",
     "lint": "eslint app components lib scripts proxy.ts next.config.js postcss.config.mjs eslint.config.js",
     "test:hosted": "node --import tsx --test scripts/hosted.test.ts",
+    "test:labs": "node --import tsx --test scripts/labs.test.ts",
     "validate": "node --import tsx scripts/validate-patterns.ts"
   },
   "dependencies": {
