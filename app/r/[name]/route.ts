@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
+import { hasStandaloneApp } from "@/lib/lab-guides";
 import { patterns, type PatternMeta } from "@/lib/patterns";
 
 function buildDependencies(pattern: PatternMeta): string[] {
+  if (hasStandaloneApp(pattern.id)) return ["ai@^6", "@ai-sdk/react@^3", "zod@^4"];
+
   const deps = [
     "ai",
     "@ai-sdk/anthropic",

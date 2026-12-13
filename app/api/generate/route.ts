@@ -1,3 +1,4 @@
+import { rejectDisabledAI } from "@/lib/hosted-ai";
 import { generateText, Output } from "ai";
 import { z } from "zod";
 import { getModel } from "@/lib/model";
@@ -14,6 +15,9 @@ const recipeSchema = z.object({
 });
 
 export async function POST(req: Request) {
+  const disabled = rejectDisabledAI();
+  if (disabled) return disabled;
+
   if (
     !process.env.AI_GATEWAY_API_KEY &&
     !process.env.ANTHROPIC_API_KEY &&

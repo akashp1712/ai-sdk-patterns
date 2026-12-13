@@ -21,6 +21,23 @@ export interface PatternMeta {
   relatedPatterns: string[];
 }
 
+export const gatewayFile: PatternFile = {
+  path: "lib/model.ts",
+  lang: "typescript",
+  content: `import type { LanguageModel } from "ai";
+
+export function toGatewayModelId(id?: string): string {
+  const raw = id ?? process.env.DEFAULT_MODEL ?? "anthropic/claude-sonnet-4-5";
+  if (raw.includes("/")) return raw;
+  const [provider, ...rest] = raw.split(":");
+  return \`\${provider}/\${rest.join(":")}\`;
+}
+
+export function getModel(id?: string): LanguageModel {
+  return toGatewayModelId(id);
+}`,
+};
+
 export const patterns: PatternMeta[] = [
   {
     id: "streaming-chat",
@@ -44,9 +61,11 @@ import { useState } from "react";
 
 export default function ChatPage() {
   const [input, setInput] = useState("");
-  const { messages, sendMessage, isLoading } = useChat({
+  const { messages, sendMessage, status } = useChat({
     transport: new DefaultChatTransport({ api: "/api/chat" }),
   });
+
+  const isLoading = status === "submitted" || status === "streaming";
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -75,7 +94,7 @@ export default function ChatPage() {
                   : "bg-muted"
               }\`}
             >
-              {message.content}
+              {message.parts.map((part, i) => part.type === "text" ? <span key={i}>{part.text}</span> : null)}
             </div>
           </div>
         ))}
@@ -109,7 +128,7 @@ export default function ChatPage() {
       {
         path: "app/api/chat/route.ts",
         lang: "typescript",
-        content: `import { streamText } from "ai";
+        content: `import { convertToModelMessages, streamText } from "ai";
 import { getModel } from "@/lib/model";
 
 export async function POST(req: Request) {
@@ -117,37 +136,13 @@ export async function POST(req: Request) {
 
   const result = streamText({
     model: getModel(),
-    messages,
+    messages: await convertToModelMessages(messages),
   });
 
   return result.toUIMessageStreamResponse();
 }`,
       },
-      {
-        path: "lib/model.ts",
-        lang: "typescript",
-        content: `import { anthropic } from "@ai-sdk/anthropic";
-import { openai } from "@ai-sdk/openai";
-import { google } from "@ai-sdk/google";
-
-export function getModel(id?: string) {
-  const modelId =
-    id || process.env.DEFAULT_MODEL || "anthropic:claude-sonnet-4-5";
-  const [provider, ...rest] = modelId.split(":");
-  const model = rest.join(":");
-
-  switch (provider) {
-    case "anthropic":
-      return anthropic(model);
-    case "openai":
-      return openai(model);
-    case "google":
-      return google(model);
-    default:
-      return anthropic(model);
-  }
-}`,
-      },
+      gatewayFile,
     ],
   },
   {
@@ -289,24 +284,27 @@ export async function POST(req: Request) {
     badges: ["popular"],
     relatedPatterns: ["streaming-chat", "multi-step-agent"],
     files: [
+      gatewayFile,
       {
         path: "app/page.tsx",
         lang: "tsx",
         content: `"use client";
 
 import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport, isToolUIPart } from "ai";
+import { DefaultChatTransport, getToolName, isToolUIPart } from "ai";
 import { useState } from "react";
 
 export default function ToolCallingPage() {
   const [input, setInput] = useState("");
-  const { messages, sendMessage, isLoading } = useChat({
+  const { messages, sendMessage, status, error } = useChat({
     transport: new DefaultChatTransport({ api: "/api/chat" }),
   });
 
+  const isLoading = status === "submitted" || status === "streaming";
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!input?.trim()) return;
+    if (isLoading || !input.trim()) return;
     sendMessage({ text: input });
     setInput("");
   }
@@ -334,7 +332,7 @@ export default function ToolCallingPage() {
                     : "bg-muted"
                 }\`}
               >
-                {message.content}
+                {message.parts.map((part, i) => part.type === "text" ? <span key={i}>{part.text}</span> : null)}
               </div>
             </div>
             {message.parts?.map((part, i) => {
@@ -344,7 +342,7 @@ export default function ToolCallingPage() {
                     key={i}
                     className="ml-2 rounded border px-3 py-2 text-xs text-muted-foreground font-mono"
                   >
-                    <span className="font-medium">Tool: {part.toolName}</span>
+                    <span className="font-medium">Tool: {getToolName(part)}</span>
                     {part.state === "output-available" && (
                       <pre className="mt-1 whitespace-pre-wrap">
                         {JSON.stringify(part.output, null, 2)}
@@ -365,6 +363,7 @@ export default function ToolCallingPage() {
           </div>
         )}
       </div>
+      {error && <p role="alert">Request failed. Check your Gateway settings and try again.</p>}
       <form onSubmit={handleSubmit} className="border-t p-4 flex gap-2">
         <input
           value={input}
@@ -387,7 +386,7 @@ export default function ToolCallingPage() {
       {
         path: "app/api/chat/route.ts",
         lang: "typescript",
-        content: `import { streamText, tool, stepCountIs } from "ai";
+        content: `import { convertToModelMessages, streamText, tool, stepCountIs } from "ai";
 import { z } from "zod";
 import { getModel } from "@/lib/model";
 
@@ -396,10 +395,10 @@ export async function POST(req: Request) {
 
   const result = streamText({
     model: getModel(),
-    messages,
+    messages: await convertToModelMessages(messages),
     tools: {
       weather: tool({
-        description: "Get the current weather for a location",
+        description: "Simulate weather for a location using random sample data",
         inputSchema: z.object({
           location: z.string().describe("The city name"),
         }),
@@ -415,18 +414,19 @@ export async function POST(req: Request) {
         },
       }),
       calculator: tool({
-        description: "Perform a mathematical calculation",
+        description: "Calculate one arithmetic operation",
         inputSchema: z.object({
-          expression: z.string().describe("The math expression to evaluate"),
+          left: z.number(),
+          operator: z.enum(["+", "-", "*", "/"]),
+          right: z.number(),
         }),
-        execute: async ({ expression }) => {
-          try {
-            // Simple safe eval for basic math
-            const result = Function(\`"use strict"; return (\${expression})\`)();
-            return { expression, result: String(result) };
-          } catch {
-            return { expression, error: "Invalid expression" };
-          }
+        execute: async ({ left, operator, right }) => {
+          if (operator === "/" && right === 0) return { error: "Division by zero" };
+          const result = operator === "+" ? left + right
+            : operator === "-" ? left - right
+            : operator === "*" ? left * right
+            : left / right;
+          return Number.isFinite(result) ? { result } : { error: "Out of range" };
         },
       }),
     },
@@ -448,13 +448,17 @@ export async function POST(req: Request) {
     tags: ["generative-ui", "tool-calling", "react", "useChat"],
     relatedPatterns: ["streaming-chat", "tool-calling"],
     files: [
+      gatewayFile,
       {
         path: "app/page.tsx",
         lang: "tsx",
         content: `"use client";
 
 import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport } from "ai";
+import { DefaultChatTransport, type InferUITools, type UIMessage } from "ai";
+import type { cardTools } from "@/lib/card-tools";
+
+type CardMessage = UIMessage<unknown, never, InferUITools<typeof cardTools>>;
 import { useState } from "react";
 
 function WeatherCard({ city, temp, condition }: { city: string; temp: number; condition: string }) {
@@ -485,23 +489,26 @@ function StockCard({ symbol, price, change }: { symbol: string; price: number; c
 
 export default function GenerativeUIPage() {
   const [input, setInput] = useState("");
-  const { messages, sendMessage, isLoading } = useChat({
+  const { messages, sendMessage, status, error } = useChat<CardMessage>({
     transport: new DefaultChatTransport({ api: "/api/generative-ui/chat" }),
   });
 
+  const isLoading = status === "submitted" || status === "streaming";
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!input?.trim()) return;
+    if (isLoading || !input.trim()) return;
     sendMessage({ text: input });
     setInput("");
   }
 
   return (
     <div className="flex flex-col h-[600px] max-w-2xl mx-auto">
+      <p className="text-sm">Illustrative data only</p>
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         {messages.length === 0 && (
           <div className="text-center text-muted-foreground mt-20">
-            <p>Ask for a UI component and it will be streamed to you.</p>
+            <p>Ask for a weather or stock card. All values are simulated.</p>
             <p className="text-xs mt-2">e.g. &quot;Show me a weather card for Tokyo&quot;</p>
           </div>
         )}
@@ -512,27 +519,27 @@ export default function GenerativeUIPage() {
                 if (part.type === "text") return <span key={i}>{part.text}</span>;
                 if (
                   part.type === "tool-showWeather" &&
-                  (part.state === "input-available" || part.state === "output-available")
+                  part.state === "output-available"
                 ) {
                   return (
                     <WeatherCard
                       key={i}
-                      city={part.input.city}
-                      temp={part.input.temp}
-                      condition={part.input.condition}
+                      city={part.output.city}
+                      temp={part.output.temp}
+                      condition={part.output.condition}
                     />
                   );
                 }
                 if (
                   part.type === "tool-showStock" &&
-                  (part.state === "input-available" || part.state === "output-available")
+                  part.state === "output-available"
                 ) {
                   return (
                     <StockCard
                       key={i}
-                      symbol={part.input.symbol}
-                      price={part.input.price}
-                      change={part.input.change}
+                      symbol={part.output.symbol}
+                      price={part.output.price}
+                      change={part.output.change}
                     />
                   );
                 }
@@ -542,6 +549,7 @@ export default function GenerativeUIPage() {
           </div>
         ))}
       </div>
+      {error && <p role="alert">Request failed. Check your Gateway settings and try again.</p>}
       <form onSubmit={handleSubmit} className="border-t p-4 flex gap-2">
         <input
           value={input}
@@ -562,10 +570,37 @@ export default function GenerativeUIPage() {
 }`,
       },
       {
-        path: "app/api/generative-ui/chat/route.ts",
-        lang: "tsx",
-        content: `import { streamText, tool } from "ai";
+        path: "lib/card-tools.ts",
+        lang: "typescript",
+        content: `import { tool } from "ai";
 import { z } from "zod";
+
+export const cardTools = {
+  showWeather: tool({
+    description: "Show a weather card for a city",
+    inputSchema: z.object({
+      city: z.string(),
+      temp: z.number(),
+      condition: z.string(),
+    }),
+    execute: async (card) => card,
+  }),
+  showStock: tool({
+    description: "Show a stock price card",
+    inputSchema: z.object({
+      symbol: z.string(),
+      price: z.number(),
+      change: z.number(),
+    }),
+    execute: async (card) => card,
+  }),
+};`,
+      },
+      {
+        path: "app/api/generative-ui/chat/route.ts",
+        lang: "typescript",
+        content: `import { convertToModelMessages, streamText } from "ai";
+import { cardTools } from "@/lib/card-tools";
 import { getModel } from "@/lib/model";
 
 export async function POST(req: Request) {
@@ -574,27 +609,10 @@ export async function POST(req: Request) {
   const result = streamText({
     model: getModel(),
     system:
-      "You are a helpful assistant that can show weather and stock data using UI components. " +
+      "Use fictional sample data for all cards. " +
       "When asked about weather, use the showWeather tool. When asked about stocks, use the showStock tool.",
-    messages,
-    tools: {
-      showWeather: tool({
-        description: "Show a weather card for a city",
-        inputSchema: z.object({
-          city: z.string(),
-          temp: z.number(),
-          condition: z.string(),
-        }),
-      }),
-      showStock: tool({
-        description: "Show a stock price card",
-        inputSchema: z.object({
-          symbol: z.string(),
-          price: z.number(),
-          change: z.number(),
-        }),
-      }),
-    },
+    messages: await convertToModelMessages(messages),
+    tools: cardTools,
   });
 
   return result.toUIMessageStreamResponse();
@@ -1247,13 +1265,14 @@ execution.\`,
     id: "rag-pipeline",
     title: "RAG Pipeline",
     description:
-      "Retrieval-Augmented Generation: embed documents, store in a vector database, and retrieve context for grounded AI responses.",
+      "Rank five sample documents with local word vectors and pass the closest matches to a language model.",
     category: "tools",
     difficulty: "advanced",
     tags: ["rag", "embeddings", "vector-search", "retrieval"],
     badges: ["popular"],
     relatedPatterns: ["web-search", "tool-calling"],
     files: [
+      gatewayFile,
       {
         path: "app/page.tsx",
         lang: "tsx",
@@ -1265,45 +1284,20 @@ import { useState } from "react";
 
 export default function RAGPage() {
   const [input, setInput] = useState("");
-  const { messages, sendMessage, isLoading } = useChat({
+  const { messages, sendMessage, status, error } = useChat({
     transport: new DefaultChatTransport({ api: "/api/rag" }),
   });
-  const [indexing, setIndexing] = useState(false);
-  const [indexed, setIndexed] = useState(false);
-
-  async function indexDocuments() {
-    setIndexing(true);
-    await fetch("/api/rag/index", { method: "POST" });
-    setIndexed(true);
-    setIndexing(false);
-  }
+  const isLoading = status === "submitted" || status === "streaming";
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!input?.trim()) return;
+    if (isLoading || !input.trim()) return;
     sendMessage({ text: input });
     setInput("");
   }
 
   return (
     <div className="flex flex-col h-[600px] max-w-2xl mx-auto">
-      {!indexed && (
-        <div className="border-b p-4 flex items-center justify-between bg-secondary/30">
-          <div>
-            <p className="text-sm font-medium">Document Index</p>
-            <p className="text-xs text-muted-foreground">
-              Index sample documents before querying
-            </p>
-          </div>
-          <button
-            onClick={indexDocuments}
-            disabled={indexing}
-            className="rounded-md bg-primary px-4 py-2 text-xs font-medium text-primary-foreground disabled:opacity-50"
-          >
-            {indexing ? "Indexing..." : "Index Documents"}
-          </button>
-        </div>
-      )}
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         {messages.length === 0 && (
           <div className="text-center text-muted-foreground mt-20">
@@ -1312,7 +1306,7 @@ export default function RAGPage() {
               Ask questions about the indexed documents.
             </p>
             <p className="text-xs mt-1 text-muted-foreground/60">
-              Documents are embedded and retrieved using cosine similarity.
+              Five sample documents are ranked by word overlap using cosine similarity.
             </p>
           </div>
         )}
@@ -1328,7 +1322,7 @@ export default function RAGPage() {
                   : "bg-muted"
               }\`}
             >
-              {message.content}
+              {message.parts.map((part, i) => part.type === "text" ? <span key={i}>{part.text}</span> : null)}
             </div>
           </div>
         ))}
@@ -1340,6 +1334,7 @@ export default function RAGPage() {
           </div>
         )}
       </div>
+      {error && <p role="alert">Request failed. Check your Gateway settings and try again.</p>}
       <form onSubmit={handleSubmit} className="border-t p-4 flex gap-2">
         <input
           value={input}
@@ -1362,22 +1357,22 @@ export default function RAGPage() {
       {
         path: "app/api/rag/route.ts",
         lang: "typescript",
-        content: `import { streamText } from "ai";
+        content: `import { convertToModelMessages, streamText, type UIMessage } from "ai";
 import { getModel } from "@/lib/model";
 import { retrieve } from "@/lib/vector-store";
 
 export async function POST(req: Request) {
-  const { messages } = await req.json();
-  if (!messages?.length) {
-    return new Response("No messages provided", { status: 400 });
-  }
-  const lastMessage = messages[messages.length - 1];
+  const { messages }: { messages: UIMessage[] } = await req.json();
+  const last = messages?.at(-1);
+  const query = last?.role === "user"
+    ? last.parts.filter((part) => part.type === "text").map((part) => part.text).join(" ").trim()
+    : "";
+  if (!query) return new Response("Ask a question", { status: 400 });
 
-  // Retrieve relevant documents
-  const context = await retrieve(lastMessage.content, 3);
+  const context = retrieve(query, 3);
   const contextText = context
     .map((doc, i) => \`[Document \${i + 1}]: \${doc.content}\`)
-    .join("\\n\\n");
+    .join("\\n\\n") || "No matching documents. Say you cannot answer from these sources.";
 
   const result = streamText({
     model: getModel(),
@@ -1387,18 +1382,16 @@ say so. Always cite which document(s) you're referencing.
 
 Context:
 \${contextText}\`,
-    messages,
+    messages: await convertToModelMessages(messages),
   });
 
   return result.toUIMessageStreamResponse();
 }`,
       },
       {
-        path: "app/api/rag/index/route.ts",
+        path: "lib/vector-store.ts",
         lang: "typescript",
-        content: `import { indexDocuments } from "@/lib/vector-store";
-
-// Sample documents to index
+        content: `// Sample documents to index
 const documents = [
   {
     id: "1",
@@ -1432,86 +1425,25 @@ functions. stopWhen: stepCountIs(n) enables multi-step tool loops.\`,
   },
 ];
 
-export async function POST() {
-  await indexDocuments(documents);
-  return Response.json({ indexed: documents.length });
-}`,
-      },
-      {
-        path: "lib/vector-store.ts",
-        lang: "typescript",
-        content: `import { embed, embedMany } from "ai";
-import { getModel } from "@/lib/model";
-
-// Simple in-memory vector store for demonstration
-// In production, use Pinecone, Weaviate, pgvector, etc.
-
-interface Document {
-  id: string;
-  content: string;
-  embedding?: number[];
+// Build an immutable index in each process. No cross-request writes.
+function terms(text: string) {
+  return new Set(text.toLowerCase().match(/[a-z0-9]+/g)?.filter((word) => word.length > 3));
 }
 
-const store: Document[] = [];
+const index = documents.map((doc) => ({ ...doc, words: terms(doc.content) }));
 
-// Cosine similarity between two vectors
-function cosineSimilarity(a: number[], b: number[]): number {
-  let dot = 0;
-  let normA = 0;
-  let normB = 0;
-  for (let i = 0; i < a.length; i++) {
-    dot += a[i] * b[i];
-    normA += a[i] * a[i];
-    normB += b[i] * b[i];
-  }
-  return dot / (Math.sqrt(normA) * Math.sqrt(normB));
-}
-
-export async function indexDocuments(
-  documents: { id: string; content: string }[]
-) {
-  // Note: In production, use an embedding model like:
-  //   openai.embedding("text-embedding-3-small")
-  // For this demo, we use a simple hash-based embedding
-  for (const doc of documents) {
-    const embedding = simpleEmbed(doc.content);
-    store.push({ ...doc, embedding });
-  }
-}
-
-export async function retrieve(
-  query: string,
-  topK: number = 3
-): Promise<Document[]> {
-  const queryEmbedding = simpleEmbed(query);
-
-  const scored = store
-    .filter((doc) => doc.embedding)
-    .map((doc) => ({
-      ...doc,
-      score: cosineSimilarity(queryEmbedding, doc.embedding!),
-    }))
+export function retrieve(query: string, topK = 3) {
+  const words = terms(query);
+  if (!words.size) return [];
+  return index
+    .map(({ id, content, words: doc }) => {
+      const matches = [...words].filter((word) => doc.has(word)).length;
+      const score = matches / Math.sqrt(words.size * doc.size);
+      return { id, content, score };
+    })
+    .filter((doc) => doc.score > 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, topK);
-
-  return scored;
-}
-
-// Simple deterministic embedding for demo purposes
-// Replace with real embeddings in production
-function simpleEmbed(text: string): number[] {
-  const dims = 64;
-  const embedding = new Array(dims).fill(0);
-  const words = text.toLowerCase().split(/\\s+/);
-  for (const word of words) {
-    for (let i = 0; i < word.length; i++) {
-      const idx = (word.charCodeAt(i) * (i + 1)) % dims;
-      embedding[idx] += 1;
-    }
-  }
-  // Normalize
-  const norm = Math.sqrt(embedding.reduce((s, v) => s + v * v, 0));
-  return embedding.map((v) => (norm > 0 ? v / norm : 0));
 }`,
       },
     ],

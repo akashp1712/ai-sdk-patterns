@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -36,13 +36,23 @@ function parseFilter(cat: string | null): FilterId {
 
 export function PatternsClient({ patterns }: { patterns: PatternMeta[] }) {
   const searchParams = useSearchParams();
-  const [activeCategory, setActiveCategory] = useState<FilterId>("all");
-  const [search, setSearch] = useState("");
+  return (
+    <FilteredPatterns
+      key={searchParams.toString()}
+      patterns={patterns}
+      category={parseFilter(searchParams.get("category"))}
+      query={searchParams.get("search") ?? ""}
+    />
+  );
+}
 
-  useEffect(() => {
-    setActiveCategory(parseFilter(searchParams.get("category")));
-    setSearch(searchParams.get("search") ?? "");
-  }, [searchParams]);
+function FilteredPatterns({ patterns, category, query }: {
+  patterns: PatternMeta[];
+  category: FilterId;
+  query: string;
+}) {
+  const [activeCategory, setActiveCategory] = useState(category);
+  const [search, setSearch] = useState(query);
 
   const sdk = sortSdkCatalog(patterns);
   const mastra = patterns.filter(isMastraPattern);

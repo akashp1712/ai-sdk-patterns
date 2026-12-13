@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import {
+  flattenCurriculum,
   getAllTracks,
   getCurriculumStats,
   getFirstTopicPath,
@@ -14,7 +15,7 @@ export function CurriculumIndex() {
   const { topics, minutes } = getCurriculumStats();
   const startPath = getFirstTopicPath();
 
-  let chapter = 0;
+  const chapters = new Map(flattenCurriculum().map(({ href }, index) => [href, index + 1]));
 
   return (
     <div className="max-w-[52rem]">
@@ -48,7 +49,6 @@ export function CurriculumIndex() {
             <ol className="mt-6 space-y-0 divide-y divide-border/40 border-y border-border/40">
               {track.days.map((day) =>
                 day.topics.map((topic) => {
-                  chapter += 1;
                   const href = getTopicPath(track.id, day.id, topic.id);
                   return (
                     <li key={`${track.id}-${day.id}-${topic.id}`}>
@@ -57,7 +57,7 @@ export function CurriculumIndex() {
                         className="group flex gap-4 py-5 sm:py-6 hover:bg-muted/10 -mx-3 px-3 sm:-mx-4 sm:px-4 rounded-lg transition-colors"
                       >
                         <span className="font-mono text-[13px] text-muted-foreground/60 w-7 shrink-0 pt-0.5 tabular-nums">
-                          {String(chapter).padStart(2, "0")}
+                          {String(chapters.get(href)).padStart(2, "0")}
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block text-[16px] sm:text-[17px] font-medium leading-snug group-hover:underline underline-offset-4">

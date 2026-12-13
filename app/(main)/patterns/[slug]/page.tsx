@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, Download, Lightbulb } from "lucide-react";
 import { patterns, getPattern } from "@/lib/patterns";
 import { getPatternUseCases } from "@/lib/pattern-use-cases";
+import { isGuidedLab, labGuides } from "@/lib/lab-guides";
 import { PatternDetail } from "./pattern-detail";
 import { PatternActionsSimple } from "@/components/patterns/pattern-actions-simple";
 import { PackageManagerTabs } from "./package-manager-tabs";
@@ -54,6 +55,7 @@ export default async function PatternPage({
 
   if (!pattern) notFound();
 
+  const guide = isGuidedLab(slug) ? labGuides[slug] : null;
   const relatedPatterns = pattern.relatedPatterns
     .map((id) => getPattern(id))
     .filter(Boolean);
@@ -99,10 +101,37 @@ export default async function PatternPage({
         </div>
       </div>
 
+      {guide && (
+        <div className="mb-6 max-w-3xl space-y-3 text-sm leading-relaxed">
+          <p>{guide.use}</p>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <a href="#install" className="underline underline-offset-4">Install or download</a>
+            <a href="#walkthrough" className="underline underline-offset-4">How it works</a>
+            <Link href="/compose" className="underline underline-offset-4">Open Composer</Link>
+          </div>
+          <p className="text-muted-foreground">The preview uses scripted examples. Your input stays in this browser.</p>
+        </div>
+      )}
       <PatternDetail pattern={pattern} />
 
+      {guide && (
+        <section id="walkthrough" className="mt-10 scroll-mt-24 max-w-3xl">
+          <h2 className="text-lg font-semibold">How it works</h2>
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">{guide.flow}</p>
+          <h3 className="mt-6 text-sm font-semibold">Try it locally</h3>
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">
+            Extract the ZIP, run <code>pnpm install</code>, set <code>AI_GATEWAY_API_KEY</code> in <code>.env.local</code> and
+            run <code>pnpm dev</code>. Open localhost:3000. Live requests send chat history to the provider and may cost money.
+            Use sample data and keep the app local.
+          </p>
+          <p className="mt-2 text-sm leading-6">{guide.try}</p>
+          <h3 className="mt-6 text-sm font-semibold">What to check</h3>
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">{guide.recover}</p>
+        </section>
+      )}
+
       <div className="mt-16 space-y-12">
-        <section>
+        <section id="install" className="scroll-mt-24">
           <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
             <Download className="h-5 w-5" />
             Install this lab

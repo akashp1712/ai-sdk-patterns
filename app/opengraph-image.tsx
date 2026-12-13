@@ -1,6 +1,5 @@
 import { ImageResponse } from "next/og";
 
-export const runtime = "edge";
 export const alt = "AI SDK Patterns — Production-Ready AI Code for Next.js";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
@@ -40,7 +39,7 @@ export default function OgImage() {
             left: 0,
             right: 0,
             height: "40%",
-            background: "linear-gradient(to top, #fafafa, transparent)",
+            background: "linear-gradient(to top, #fafafa, rgba(250,250,250,0))",
           }}
         />
 

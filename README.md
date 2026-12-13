@@ -8,11 +8,11 @@
 
 ## What is this?
 
-A collection of production-ready AI SDK v6 patterns — chat, agents, tool calling, RAG, workflows — that you can:
+A collection of AI SDK v6 learning examples — chat, agents, tool calling, RAG, workflows — that you can:
 
 1. **Browse** — Read the code, see static previews, understand the pattern
-2. **Install** — `npx shadcn add ${process.env.NEXT_PUBLIC_SITE_URL || "https://ai-sdk-patterns.vercel.app"}/r/streaming-chat`
-3. **Download** — Get a complete working Next.js app as a ZIP
+2. **Install** — `npx shadcn add https://ai-sdk-patterns.dev/r/streaming-chat`
+3. **Download** — Get a source ZIP or a standalone Next.js lab where indicated
 4. **Compose** — Pick multiple patterns, generate one integrated app with shared routing and merged dependencies
 5. **Prompt** — Copy a ready-made prompt for Claude, Cursor, or Windsurf to integrate the pattern into your project
 
@@ -52,7 +52,7 @@ A collection of production-ready AI SDK v6 patterns — chat, agents, tool calli
 | Pattern | Difficulty | Description |
 |---|---|---|
 | Web Search | Intermediate | Third-party search APIs + source citations |
-| RAG Pipeline | Advanced | Embed + vector search + grounded generation |
+| RAG Pipeline | Advanced | Rank sample documents by word overlap and supply context |
 
 ### Workflows
 | Pattern | Difficulty | Description |
@@ -66,14 +66,14 @@ A collection of production-ready AI SDK v6 patterns — chat, agents, tool calli
 Each pattern is a shadcn-compatible registry item. Install into any existing Next.js project:
 
 ```bash
-npx shadcn add ${process.env.NEXT_PUBLIC_SITE_URL || "https://ai-sdk-patterns.vercel.app"}/r/streaming-chat
+npx shadcn add https://ai-sdk-patterns.dev/r/streaming-chat
 ```
 
 This installs the pattern files + all required dependencies (`ai`, `@ai-sdk/react`, `zod`, etc.) automatically.
 
 ## Compose Multiple Patterns
 
-Visit [${process.env.NEXT_PUBLIC_SITE_URL || "ai-sdk-patterns.vercel.app"}/compose](https://${process.env.NEXT_PUBLIC_SITE_URL || "ai-sdk-patterns.vercel.app"}/compose) to:
+Visit [the Composer](https://ai-sdk-patterns.dev/compose) to:
 
 1. Select multiple patterns
 2. Preview the generated project structure
@@ -86,19 +86,16 @@ The composed app includes:
 - Tailwind CSS v4 + PostCSS config
 - `.env.local` template + README
 
-## Provider Agnostic
+## Guided labs
 
-Every pattern works with any AI SDK provider. Set your preferred provider in `.env.local`:
-
-```bash
-DEFAULT_MODEL=anthropic:claude-sonnet-4-5   # default
-# DEFAULT_MODEL=openai:gpt-4o
-# DEFAULT_MODEL=google:gemini-2.0-flash
-
-ANTHROPIC_API_KEY=sk-ant-...
-# OPENAI_API_KEY=sk-...
-# GOOGLE_GENERATIVE_AI_API_KEY=...
-```
+Try [Generative UI](https://ai-sdk-patterns.dev/patterns/generative-ui),
+[RAG Pipeline](https://ai-sdk-patterns.dev/patterns/rag-pipeline) or
+[Tool Calling](https://ai-sdk-patterns.dev/patterns/tool-calling). Their
+ZIPs include a Next.js app and a shared AI Gateway helper. Select these
+three in Composer to compare them on separate pages. For a live local run,
+set `AI_GATEWAY_API_KEY` and optionally `DEFAULT_MODEL` (provider/model) in
+the extracted app's `.env.local`. Use a model with tool support.
+Live requests may incur charges. The tests below run offline.
 
 ## Run Locally
 
@@ -109,15 +106,28 @@ pnpm install
 pnpm dev
 ```
 
-The site runs as a fully static app — no API keys needed to browse patterns. AI routes are disabled by default (set `ENABLE_AI_ROUTES=true` to enable).
+Browsing uses prerendered pages and requires no API keys. Hosted AI routes are disabled by default.
 
 ### Scripts
 
 ```bash
 pnpm dev          # Start dev server
 pnpm build        # Production build
-pnpm validate     # Type-check all 23 patterns as standalone apps
+pnpm lint         # Site, components, shared code, scripts and config
+pnpm exec tsc --noEmit
+pnpm test:hosted  # Disabled proxy and handlers with mock credentials
+pnpm test:labs    # Strict ZIP checks and mock model requests for the three guided labs and their composition
+pnpm validate     # Broader catalogue diagnostic, including known legacy failures
 ```
+
+The ZIP checks use the generated tsconfig and only link packages declared
+in each archive to the versions installed from the repository lockfile.
+They do not cover fresh dependency resolution, real providers or every lab.
+The broader diagnostic checks individual templates and the original
+Streaming Chat + Structured Output + Tool Calling composition. Optional
+integration stubs in `scripts/pattern-type-stubs.d.ts` can mask incompatible
+Mastra, MCP and SQLite APIs. Legacy templates with old message fields or
+missing integrations still produce diagnostics and a nonzero exit.
 
 ## Tech Stack
 
@@ -145,3 +155,28 @@ MIT
 ## Author
 
 Built by [Akash Panchal](https://github.com/akashp1712)
+
+## Hosting and measurement
+
+Keep `ENABLE_AI_ROUTES` unset on the public site. Both the proxy and each
+hosted POST handler return 503 unless the value is exactly `true`. The flag is
+a deployment switch, not an access control. Before any public opt-in, require
+authentication, per-user quotas, request size and schema checks, model and
+token limits, timeouts, spending limits and redacted error monitoring. Confirm
+the credential guards match the chosen Gateway authentication method first.
+Downloaded apps run separately and do not inherit these guards.
+
+The catalogue uses the normal Next.js build so redirects, markdown rewrites,
+headers and disabled POST routes still work. Check the prerender manifest and
+the image URLs in the rendered metadata after changes. Next can add hashes.
+
+### What we can measure on Hobby
+
+[Vercel Web Analytics plan limits](https://vercel.com/docs/analytics/limits-and-pricing)
+exclude custom events on Hobby. Keep the existing pageviews for discovery.
+No action beacons, synthetic pageviews or clipboard logging. For a small
+usability study, ask volunteers to report the lab ID, action and outcome
+without sharing code, keys, prompts or personal details. Tally successful
+command, code and integration prompt copies separately from pattern and
+composition ZIP starts. Count a local run only when someone confirms it.
+A pageview alone establishes none of these outcomes.

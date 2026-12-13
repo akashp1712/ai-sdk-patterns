@@ -1,7 +1,7 @@
-import { getLearningDiagram } from "@/components/diagrams";
+import { learningDiagramMap } from "@/components/diagrams";
 
 export function LearningDiagram({ id, className }: { id: string; className?: string }) {
-  const Component = getLearningDiagram(id);
+  const Component = learningDiagramMap[id];
   if (!Component) {
     if (process.env.NODE_ENV !== "production") {
       return (

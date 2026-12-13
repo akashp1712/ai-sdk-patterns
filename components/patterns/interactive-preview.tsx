@@ -225,8 +225,8 @@ function ToolCallingInteractive() {
         toolCall = { name: "getWeather", result: '{ "temp": 72, "condition": "Sunny", "city": "San Francisco" }' };
         response = "The weather in San Francisco is 72°F and sunny! ☀️";
       } else if (input.toLowerCase().includes("calculate") || input.includes("+") || input.includes("*")) {
-        toolCall = { name: "calculate", result: "42" };
-        response = "The calculation result is 42.";
+        toolCall = { name: "calculator", result: "714" };
+        response = "Sample calculation: 42 × 17 = 714.";
       } else {
         response = "I can help with weather info and calculations. Try asking about the weather or a math problem!";
       }
@@ -295,7 +295,7 @@ function ToolCallingInteractive() {
           </button>
         </div>
         <p className="text-xs text-muted-foreground mt-2">
-          🔒 Demo mode - uses `tools` parameter with real AI providers
+          Simulated tool call. Try “Calculate 42 * 17”.
         </p>
       </form>
     </div>
@@ -348,7 +348,7 @@ function GenerativeUIInteractive() {
         ) : widgets.length > 0 ? (
           <div className="flex justify-start">
             <div className="max-w-[80%] space-y-2">
-              <div className="bg-muted rounded-lg px-4 py-2.5 text-sm">Here's the data you requested:</div>
+              <div className="bg-muted rounded-lg px-4 py-2.5 text-sm">Here&apos;s the data you requested:</div>
               {widgets.map((widget, i) => (
                 <div key={i} className="rounded-lg border border-border/60 bg-card p-4">
                   {widget.type === "weather" && (
@@ -410,7 +410,7 @@ function GenerativeUIInteractive() {
           </button>
         </div>
         <p className="text-xs text-muted-foreground">
-          🔒 Demo mode - uses generative UI with real AI providers
+          Sample cards use fictional data.
         </p>
       </div>
     </div>
@@ -628,7 +628,7 @@ function RagPipelineInteractive() {
       {stage === "complete" && (
         <div className="rounded-lg border border-border/60 bg-card p-4 text-sm leading-relaxed">{answer}</div>
       )}
-      <p className="text-xs text-muted-foreground">🔒 Demo mode - RAG with vector search and LLM generation</p>
+      <p className="text-xs text-muted-foreground">Scripted example. The scores and answer illustrate a single query.</p>
     </div>
   );
 }
